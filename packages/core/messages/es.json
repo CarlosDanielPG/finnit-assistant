@@ -194,7 +194,9 @@
       "transferDescription": "Descripción (opcional)",
       "transferDescriptionPlaceholder": "Ej. Ahorro del mes",
       "available": "Disponible: {amount}",
-      "owed": "Debes: {amount}"
+      "owed": "Debes: {amount}",
+      "usedNames": "Nombres que ya usaste",
+      "usedNameHint": "Escribe este nombre"
     },
     "calculator": {
       "open": "Abrir la calculadora",

@@ -7,6 +7,7 @@
  * with `useAi` and nothing found here, the exchange sends the question to
  * the API when there is a connection.
  */
+import { ENTRY_NAME_DAYS, usedEntryNames } from '@finnit/rules/entry-names';
 import {
   aliasCategoryFor,
   ENTRY_ACCOUNT_DAYS,
@@ -156,6 +157,26 @@ async function localPayment(ctx: LocalContext, name: string, amount: number | nu
 }
 
 export const entrySuggestionQueries: Record<string, RootResolver> = {
+  /** The names already used (the API's `entryNames`): never a private movement's. */
+  async entryNames(args, ctx) {
+    if (args.type !== 'expense' && args.type !== 'income') throw new Error('Only expenses and income have names to offer');
+    const reader = readerOf(ctx);
+    const since = addDays(ctx.today, -ENTRY_NAME_DAYS);
+    const aliases = new Map((await reader.list('MerchantAlias', { userId: ctx.userId })).map((a) => [a.id, a]));
+    const movements = (await userMovements(reader, ctx)).filter((t) => {
+      const alias = t.aliasId ? aliases.get(String(t.aliasId)) : null;
+      return counted(t) && !t.isPrivate && !alias?.isPrivate && !alias?.isProtected && t.type === args.type && dayOf(t.txnDate) >= since;
+    });
+    return usedEntryNames(
+      movements.map((t) => ({
+        aliasName: (t.aliasName as string | null) ?? null,
+        aliasDisplayName: t.aliasId ? String(aliases.get(String(t.aliasId))?.displayName ?? '') || null : null,
+        merchantName: (t.merchantName as string | null) ?? null,
+        manual: t.source === 'manual',
+        date: String(t.txnDate),
+      })),
+    );
+  },
   async suggestEntryFields(args, ctx) {
     const input = (args.input ?? {}) as { name?: string; amount?: number | null; type?: string; date?: string | null; useAi?: boolean | null };
     const type = input.type;

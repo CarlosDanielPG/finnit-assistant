@@ -20,6 +20,7 @@ import { toCategoryItems } from '@/lib/categories/category-options';
 import { useLocale } from '@/lib/i18n/i18n-provider';
 import { AmountField } from '../amount-field';
 import { PaysBand, PaysField } from '../pays-field';
+import { NameField } from './fields/name-field';
 import { PaymentSuggestion } from './fields/payment-suggestion';
 import { SuggestedHint } from './fields/suggested-hint';
 import { useEntrySuggestion } from './use-entry-suggestion';
@@ -99,18 +100,13 @@ export function EntryForm({
         className={marked('amount')}
       />
       <TwView className="gap-1">
-        <Input
-          label={isExpense ? t('fields.merchantExpense') : t('fields.merchantIncome')}
-          placeholder={isExpense ? t('fields.merchantExpensePlaceholder') : t('fields.merchantIncomePlaceholder')}
+        <NameField
+          type={draft.type}
           value={draft.merchant}
-          onChangeText={(merchant) => set({ merchant })}
-          maxLength={120}
-          autoCorrect={false}
+          onChange={(merchant) => set({ merchant })}
           className={marked('merchant')}
           ref={merchantRef}
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => noteRef.current?.focus()}
+          onSubmit={() => noteRef.current?.focus()}
         />
         {paying && marks.payment ? (
           <PaymentSuggestion option={paying} onUndo={() => onChange(touchEntryField(draft, 'pays', { pays: null }))} />

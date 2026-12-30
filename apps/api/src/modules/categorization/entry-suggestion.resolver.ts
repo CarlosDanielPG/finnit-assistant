@@ -1,5 +1,6 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
+import { TransactionType } from '@finnit/database';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { User } from '../../common/types/models/user.model';
@@ -23,5 +24,16 @@ export class EntrySuggestionResolver {
     @Args('input') input: SuggestEntryFieldsInput,
   ): Promise<EntryFieldsSuggestion> {
     return this.entries.suggest(user.id, input);
+  }
+
+  @Query(() => [String], {
+    description:
+      "The names the user gave to their expenses or income of the last year (typed by hand, or an automatic or own name on a bank's movement), most used first, for the new-entry form to offer while typing. Private movements are left out",
+  })
+  async entryNames(
+    @CurrentUser() user: User,
+    @Args('type', { type: () => TransactionType }) type: TransactionType,
+  ): Promise<string[]> {
+    return this.entries.names(user.id, type);
   }
 }

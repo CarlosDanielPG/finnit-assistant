@@ -194,7 +194,9 @@
       "transferDescription": "Description (optional)",
       "transferDescriptionPlaceholder": "E.g. Monthly savings",
       "available": "Available: {amount}",
-      "owed": "You owe: {amount}"
+      "owed": "You owe: {amount}",
+      "usedNames": "Names you already used",
+      "usedNameHint": "Fills in this name"
     },
     "calculator": {
       "open": "Open the calculator",

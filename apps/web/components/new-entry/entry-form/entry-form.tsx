@@ -10,6 +10,7 @@ import { Input } from '@finnit/ui/components/ui/input';
 import { Textarea } from '@finnit/ui/components/ui/textarea';
 
 import { todayKey } from '@finnit/core/finance/dates';
+import { matchingNames } from '@finnit/core/new-entry/entry-names';
 import {
   applyEntrySuggestion,
   suggestedMarks,
@@ -36,6 +37,7 @@ import { PaysBand, PaysField } from '../pays-field';
 import { AttachmentField } from './fields/attachment-field';
 import { PaymentSuggestion } from './fields/payment-suggestion';
 import { SuggestedHint } from './fields/suggested-hint';
+import { useUsedNames } from './use-used-names';
 import { useEntrySuggestion } from './use-entry-suggestion';
 
 /** Fields to double-check after a receipt was read (amber outline). */
@@ -112,6 +114,8 @@ export function EntryForm({
     if (next !== draft) onChange(next);
   }, [draft, suggestion, payableIds, onChange]);
   const marks = suggestedMarks(draft);
+  const namesId = React.useId();
+  const names = matchingNames(useUsedNames(draft.type), draft.merchant);
 
   const set = (patch: Partial<EntryDraft>) => onChange({ ...draft, ...patch });
   const isExpense = draft.type === 'expense';
@@ -155,8 +159,14 @@ export function EntryForm({
           onChange={(e) => set({ merchant: e.target.value })}
           maxLength={120}
           autoComplete="off"
+          list={namesId}
           className={checkClass('merchant')}
         />
+        <datalist id={namesId}>
+          {names.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         {paying && marks.payment ? (
           <PaymentSuggestion
             option={paying}

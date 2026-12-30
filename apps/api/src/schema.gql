@@ -3837,6 +3837,11 @@ type Query {
   """Possible duplicates waiting for the user"""
   duplicateSuggestions(after: String, first: Int = 20): DuplicateSuggestionConnection!
 
+  """
+  The names the user gave to their expenses or income of the last year (typed by hand, or an automatic or own name on a bank's movement), most used first, for the new-entry form to offer while typing. Private movements are left out
+  """
+  entryNames(type: TransactionType!): [String!]!
+
   """Admin only"""
   featureFlags: [FeatureFlag!]!
   financialHealth: FinancialHealth!
