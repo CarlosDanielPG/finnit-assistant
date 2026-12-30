@@ -100,6 +100,7 @@ describe('linking an expense to a recurring payment', () => {
         id: 'termius',
         name: 'Termius',
         detail: 'Ya pagado con otro movimiento · 14 oct',
+        month: '2026-10',
         disabled: true,
         suggested: false,
       },
@@ -127,6 +128,24 @@ describe('linking an expense to a recurring payment', () => {
       [...found.suggested, ...found.others].map((r) => r.id),
       ['crunchy'],
     );
+  });
+
+  it('finds loose words, also a payment of another month', () => {
+    const search = (query: string) => {
+      const view = toRecurringLinkView(options, '2026-10', query, 'MXN', es);
+      return [...view.suggested, ...view.others].map((r) => [
+        r.id,
+        r.month,
+        r.detail,
+      ]);
+    };
+    assert.deepEqual(search('realm nov'), [
+      ['minecraft', '2026-11', 'Vence el 15 nov · $142.33'],
+    ]);
+    assert.deepEqual(search('28 octubre'), [
+      ['crunchy', '2026-10', 'Pagado sin movimiento · 28 oct · $159.00'],
+    ]);
+    assert.deepEqual(search('realm dic'), []);
   });
 
   it('names the expense without its sign', () => {

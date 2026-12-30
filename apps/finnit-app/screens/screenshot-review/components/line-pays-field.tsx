@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useTranslations } from 'use-intl';
 
+import { fullDate } from '@finnit/core/finance/dates';
 import type { PayableOption } from '@finnit/core/recurring/pay';
 import { TwView } from '@finnit/ui-native/lib/tw';
 import { Collapsible } from '@finnit/ui-native/components/ui/collapsible';
@@ -8,6 +9,7 @@ import { CollapsibleHeading } from '@finnit/ui-native/components/ui/collapsible-
 import { Select } from '@finnit/ui-native/components/ui/select';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
+import { useLocalizer } from '@/lib/i18n/i18n-provider';
 import { useMaskMoney } from '@/lib/privacy/use-masked';
 
 const NONE = 'none';
@@ -29,6 +31,7 @@ export function LinePaysField({
   const t = useTranslations('newEntry.pays');
   const tc = useTranslations('common');
   const maskMoney = useMaskMoney();
+  const { locale } = useLocalizer();
   const [open, setOpen] = React.useState(Boolean(value));
   const items = React.useMemo(
     () => [
@@ -39,9 +42,10 @@ export function LinePaysField({
         hint: [maskMoney(o.amountLabel), o.debtId ? t('loan') : null, o.paidWithoutExpense ? t('paidWithoutExpense') : null]
           .filter(Boolean)
           .join(' · '),
+        keywords: [fullDate(o.day, locale)],
       })),
     ],
-    [options, t, maskMoney],
+    [options, t, maskMoney, locale],
   );
   return (
     <TwView>
@@ -54,6 +58,8 @@ export function LinePaysField({
           onValueChange={(next) => onChange(options.find((o) => o.occurrenceId === next) ?? null)}
           placeholder={t('placeholder')}
           searchable={items.length > 6}
+          searchPlaceholder={t('search')}
+          emptyLabel={t('noResults')}
           closeLabel={tc('close')}
         />
         <Text className="px-1 text-xs text-on-surface-variant">{t('hint')}</Text>

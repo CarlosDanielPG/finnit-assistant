@@ -1,4 +1,5 @@
 import { Prisma, TransactionType } from '@finnit/database';
+import { movementMatches } from '@finnit/rules/word-search';
 
 import { addDays, toLocalDateOnly } from '../../common/utils/local-date.util';
 import { PrismaService } from '../../services/prisma.service';
@@ -15,6 +16,8 @@ const MAX_CANDIDATES = 20;
 /** How far back a text search looks. */
 const SEARCH_DAYS = 365;
 const MAX_SEARCH = 40;
+/** Expenses a search goes through, newest first. */
+const MAX_SEARCHED = 5000;
 
 export const movementText = (t: {
   merchantName: string | null;
@@ -67,10 +70,6 @@ export async function findExpenseCandidates(
     ...(text
       ? {
           txnDate: { gte: addDays(toDateOnly(new Date()), -SEARCH_DAYS) },
-          OR: [
-            { merchantName: { contains: text, mode: 'insensitive' } },
-            { description: { contains: text, mode: 'insensitive' } },
-          ],
         }
       : {
           txnDate: {
@@ -83,12 +82,31 @@ export async function findExpenseCandidates(
           },
         }),
   };
-  const movements = await prisma.transaction.findMany({
+  const found = await prisma.transaction.findMany({
     where,
-    include: { account: { select: { name: true } } },
+    select: {
+      id: true,
+      txnDate: true,
+      amount: true,
+      merchantName: true,
+      description: true,
+      account: { select: { name: true } },
+    },
     orderBy: { txnDate: 'desc' },
-    take: text ? MAX_SEARCH * 2 : 200,
+    take: text ? MAX_SEARCHED : 200,
   });
+  // Loose words, the day and the amount too: matched here, as the device does.
+  const movements = text
+    ? found
+        .filter((m) =>
+          movementMatches(text, {
+            texts: [m.merchantName, m.description],
+            day: toLocalDateOnly(m.txnDate),
+            amount: Number(m.amount),
+          }),
+        )
+        .slice(0, MAX_SEARCH * 2)
+    : found;
   const byId = new Map(movements.map((m) => [m.id, m]));
   const ranked = rankExpenseCandidates(
     movements.map((m) => ({

@@ -107,13 +107,19 @@ export function LinkRecurringDialog({
   const rows = view ? [...view.suggested, ...view.others] : [];
   const choice = rows.find((r) => r.id === picked && !r.disabled) ?? null;
 
+  /** Picking a payment found in another month moves to that month. */
+  function pick(id: string) {
+    setPicked(id);
+    setMonth(rows.find((r) => r.id === id)?.month ?? month);
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!choice || !month) return;
+    if (!choice) return;
     setSaving(true);
     setError(null);
     try {
-      await linkRecurringPayment(transaction.id, choice.id, month, gql);
+      await linkRecurringPayment(transaction.id, choice.id, choice.month, gql);
       exit.after(onLinked)(choice.name);
     } catch (e) {
       setError(linkErrorMessage(e, l.t, transactionErrorMessage));
@@ -199,14 +205,14 @@ export function LinkRecurringDialog({
                   items={view.suggested}
                   picked={picked}
                   proposedId={options.proposedId}
-                  onPick={setPicked}
+                  onPick={pick}
                 />
                 <LinkChoiceList
                   title={t('othersTitle')}
                   items={view.others}
                   picked={picked}
                   proposedId={options.proposedId}
-                  onPick={setPicked}
+                  onPick={pick}
                 />
               </>
             ) : null}

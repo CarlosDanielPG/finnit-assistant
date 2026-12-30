@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useTranslations } from 'use-intl';
+import { Search } from 'lucide-react-native';
 
 import { debtErrorMessage } from '@finnit/core/debts/api';
 import { linkErrorMessage } from '@finnit/core/transaction-detail/link-errors';
@@ -10,12 +11,15 @@ import {
   initialPaymentOf,
   linkLoanPayment,
   loadLoanLinkOptions,
+  searchLoanPayments,
   type LinkOptionsView,
+  type LinkTargetRow,
   type LinkTargetState,
 } from '@finnit/core/debts/links';
 import { TwView } from '@finnit/ui-native/lib/tw';
 import { Badge, type BadgeVariant } from '@finnit/ui-native/components/ui/badge';
 import { Button } from '@finnit/ui-native/components/ui/button';
+import { Input } from '@finnit/ui-native/components/ui/input';
 import { Select } from '@finnit/ui-native/components/ui/select';
 import { Sheet, SheetBody } from '@finnit/ui-native/components/ui/sheet';
 import { Text } from '@finnit/ui-native/components/ui/text';
@@ -69,6 +73,7 @@ export function LinkLoanSheet({
   const [attempt, setAttempt] = React.useState(0);
   const [debtId, setDebtId] = React.useState<string | null>(null);
   const [occurrenceId, setOccurrenceId] = React.useState<string | null>(null);
+  const [query, setQuery] = React.useState('');
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -91,6 +96,28 @@ export function LinkLoanSheet({
   const view = state.status === 'ready' ? state.view : null;
   const loan = view?.loans.find((x) => x.debtId === debtId) ?? null;
   const payment = loan?.payments.find((p) => p.occurrenceId === occurrenceId) ?? null;
+
+  const found = view && query.trim() ? searchLoanPayments(view, query) : null;
+
+  const row = (p: LinkTargetRow, loanId: string, loanName?: string) => (
+    <ChoiceRow
+      key={p.occurrenceId}
+      selected={occurrenceId === p.occurrenceId}
+      title={loanName ?? p.dateLabel}
+      meta={loanName ? p.dateLabel : undefined}
+      amount={money(p.amountLabel)}
+      badges={
+        <>
+          {p.suggested ? <Badge variant="brand" label={t('suggested')} /> : null}
+          <Badge variant={STATE_BADGE[p.state]} label={t(`states.${p.state}`)} />
+        </>
+      }
+      onPress={() => {
+        setDebtId(loanId);
+        setOccurrenceId(p.occurrenceId);
+      }}
+    />
+  );
 
   async function save() {
     if (!loan || !payment) return;
@@ -131,6 +158,25 @@ export function LinkLoanSheet({
         ) : null}
         {view && view.loans.length === 0 ? <Text className="text-sm text-on-surface-variant">{t('noLoans')}</Text> : null}
         {view && view.loans.length > 0 ? (
+          <Input
+            icon={Search}
+            placeholder={t('paymentSearch')}
+            accessibilityLabel={t('paymentSearch')}
+            value={query}
+            onChangeText={setQuery}
+            returnKeyType="search"
+          />
+        ) : null}
+        {found ? (
+          found.length === 0 ? (
+            <Text className="px-1 text-sm text-on-surface-variant">{t('noPaymentResults')}</Text>
+          ) : (
+            <TwView accessibilityRole="radiogroup" className="gap-2">
+              {found.map((x) => row(x.payment, x.loan.debtId, x.loan.label))}
+            </TwView>
+          )
+        ) : null}
+        {view && !found && view.loans.length > 0 ? (
           <>
             <Select
               label={t('loan')}
@@ -155,21 +201,7 @@ export function LinkLoanSheet({
                   <Text className="px-1 text-sm text-on-surface-variant">{t('noPayments')}</Text>
                 ) : (
                   <TwView accessibilityRole="radiogroup" className="gap-2">
-                    {loan.payments.map((p) => (
-                      <ChoiceRow
-                        key={p.occurrenceId}
-                        selected={occurrenceId === p.occurrenceId}
-                        title={p.dateLabel}
-                        amount={money(p.amountLabel)}
-                        badges={
-                          <>
-                            {p.suggested ? <Badge variant="brand" label={t('suggested')} /> : null}
-                            <Badge variant={STATE_BADGE[p.state]} label={t(`states.${p.state}`)} />
-                          </>
-                        }
-                        onPress={() => setOccurrenceId(p.occurrenceId)}
-                      />
-                    ))}
+                    {loan.payments.map((p) => row(p, loan.debtId))}
                   </TwView>
                 )}
               </TwView>

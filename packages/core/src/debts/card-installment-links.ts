@@ -4,6 +4,8 @@
  * the charge of one monthly installment. Shared by the web and the mobile
  * app.
  */
+import { matchesWords } from '../text/word-search';
+
 import type { GqlRunner } from '../graphql/request';
 import { dayKeyOf, shortDate } from '../finance/dates';
 import { formatMoney } from '../finance/money';
@@ -251,6 +253,24 @@ export function toCardInstallmentLinkView(
     };
   });
   return { linked, plans };
+}
+
+/**
+ * The purchases and installments a search finds, by loose words of the
+ * purchase, the installment, its date or its amount: "pantalla dic". A
+ * purchase found by its own name keeps all its rows.
+ */
+export function searchInstallmentPlans(
+  plans: ReadonlyArray<CardInstallmentPlanView>,
+  query: string,
+): CardInstallmentPlanView[] {
+  return plans.flatMap((plan) => {
+    if (matchesWords(query, plan.name)) return [plan];
+    const rows = plan.rows.filter((row) =>
+      matchesWords(query, plan.name, row.title, row.meta),
+    );
+    return rows.length > 0 ? [{ ...plan, rows }] : [];
+  });
 }
 
 /** "Crear compra a meses con este gasto": the form starts from the expense. */

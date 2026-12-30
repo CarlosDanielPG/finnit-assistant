@@ -301,7 +301,9 @@
       "locked": "Viene del pago que estás registrando.",
       "paidWithoutExpense": "Marcado sin gasto",
       "loan": "Préstamo",
-      "loanNote": "Se registra como pago del préstamo: el comercio será el del préstamo."
+      "loanNote": "Se registra como pago del préstamo: el comercio será el del préstamo.",
+      "search": "Buscar pago: «netflix dic»",
+      "noResults": "Ningún pago coincide."
     },
     "paymentSuggested": "Parece el pago de {payment}",
     "paymentSuggestedUndo": "No es este pago",
@@ -2461,7 +2463,7 @@
       "expense": {
         "title": "Ligar un gasto existente",
         "description": "Elige el gasto con el que hiciste el pago del {date} de {amount}.",
-        "search": "Buscar por descripción",
+        "search": "Buscar por nombre, fecha o monto",
         "searchLabel": "Buscar gastos por descripción",
         "matchesHint": "Gastos cercanos en monto y fecha; primero los que mencionan el préstamo.",
         "searchHint": "Gastos del último año que coinciden, de cualquier monto.",
@@ -2485,7 +2487,9 @@
         "confirm": "Desligar",
         "saving": "Desligando…",
         "done": "Gasto desligado"
-      }
+      },
+      "paymentSearch": "Buscar pago: «didi dic»",
+      "noPaymentResults": "Ningún pago coincide."
     },
     "newKinds": {
       "institutional": "Banco o financiera",
@@ -4150,7 +4154,7 @@
       "search": "Buscar gasto recurrente",
       "suggestedTitle": "Sugeridos",
       "othersTitle": "Otros gastos recurrentes",
-      "noResults": "Ningún gasto recurrente se llama así."
+      "noResults": "Ningún gasto recurrente coincide."
     },
     "unlinkRecurring": {
       "action": "Desligar del gasto recurrente",
@@ -4178,7 +4182,9 @@
       "done": "Ligado a {name}",
       "unlinked": "Desligado de {name}",
       "movedPurchase": "Pasó a meses en {name}: cuentan sus mensualidades, no esta compra.",
-      "unnamed": "Compra"
+      "unnamed": "Compra",
+      "search": "Buscar compra",
+      "noResults": "Ninguna compra coincide."
     },
     "linkCardInstallment": {
       "action": "Ligar a compra a meses",
@@ -4201,7 +4207,9 @@
       "linkedInstallment": "Es la mensualidad {number} de {total} de {name}.",
       "unlink": "Desligar",
       "done": "Ligado a {name}",
-      "unlinked": "Desligado de {name}"
+      "unlinked": "Desligado de {name}",
+      "search": "Buscar compra o mensualidad",
+      "noResults": "Ninguna compra coincide."
     },
     "cancel": {
       "action": "Marcar como cancelado",

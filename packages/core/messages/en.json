@@ -301,7 +301,9 @@
       "locked": "From the payment you are recording.",
       "paidWithoutExpense": "Marked without expense",
       "loan": "Loan",
-      "loanNote": "Recorded as a loan payment: the merchant will be the loan's."
+      "loanNote": "Recorded as a loan payment: the merchant will be the loan's.",
+      "search": "Search payments: “netflix dec”",
+      "noResults": "No payments match."
     },
     "paymentSuggested": "Looks like the payment of {payment}",
     "paymentSuggestedUndo": "Not this payment",
@@ -2461,7 +2463,7 @@
       "expense": {
         "title": "Link an existing expense",
         "description": "Choose the expense you made the {date} payment of {amount} with.",
-        "search": "Search by description",
+        "search": "Search by name, date or amount",
         "searchLabel": "Search expenses by description",
         "matchesHint": "Expenses close in amount and date; those naming the loan first.",
         "searchHint": "Matching expenses from the last year, any amount.",
@@ -2485,7 +2487,9 @@
         "confirm": "Unlink",
         "saving": "Unlinking…",
         "done": "Expense unlinked"
-      }
+      },
+      "paymentSearch": "Search payments: “didi dec”",
+      "noPaymentResults": "No payments match."
     },
     "newKinds": {
       "institutional": "Bank or lender",
@@ -4150,7 +4154,7 @@
       "search": "Search recurring expense",
       "suggestedTitle": "Suggested",
       "othersTitle": "Other recurring expenses",
-      "noResults": "No recurring expense has that name."
+      "noResults": "No recurring expenses match."
     },
     "unlinkRecurring": {
       "action": "Unlink from recurring expense",
@@ -4178,7 +4182,9 @@
       "done": "Linked to {name}",
       "unlinked": "Unlinked from {name}",
       "movedPurchase": "Moved to installments in {name}: its installments count, not this purchase.",
-      "unnamed": "Purchase"
+      "unnamed": "Purchase",
+      "search": "Search purchases",
+      "noResults": "No purchases match."
     },
     "linkCardInstallment": {
       "action": "Link to card installments",
@@ -4201,7 +4207,9 @@
       "linkedInstallment": "It is installment {number} of {total} of {name}.",
       "unlink": "Unlink",
       "done": "Linked to {name}",
-      "unlinked": "Unlinked from {name}"
+      "unlinked": "Unlinked from {name}",
+      "search": "Search purchases or installments",
+      "noResults": "No purchases match."
     },
     "cancel": {
       "action": "Mark as cancelled",

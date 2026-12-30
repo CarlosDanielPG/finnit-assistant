@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Alert } from 'react-native';
 import { useTranslations } from 'use-intl';
-import { Unlink } from 'lucide-react-native';
+import { Search, Unlink } from 'lucide-react-native';
 
 import {
   installmentsReversalDescription,
@@ -15,9 +15,11 @@ import {
 import { formatMoney } from '@finnit/core/finance/money';
 import { transactionErrorMessage } from '@finnit/core/transaction-detail/api';
 import { linkErrorMessage } from '@finnit/core/transaction-detail/link-errors';
+import { matchesWords } from '@finnit/core/text/word-search';
 import { TwView } from '@finnit/ui-native/lib/tw';
 import { Badge } from '@finnit/ui-native/components/ui/badge';
 import { Button } from '@finnit/ui-native/components/ui/button';
+import { Input } from '@finnit/ui-native/components/ui/input';
 import { Sheet, SheetBody } from '@finnit/ui-native/components/ui/sheet';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
@@ -62,6 +64,7 @@ export function LinkInstallmentsReversalSheet({
   const gql = useGql();
   const [state, setState] = React.useState<State>({ status: 'loading' });
   const [picked, setPicked] = React.useState<string | null>(null);
+  const [query, setQuery] = React.useState('');
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -96,7 +99,10 @@ export function LinkInstallmentsReversalSheet({
       ? toInstallmentsReversalView(state.options, transaction.currency, l)
       : null;
   const linked = state.status === 'ready' ? state.options.linked : null;
-  const row = view?.rows.find((r) => r.key === picked) ?? null;
+  const rows = (view?.rows ?? []).filter((r) =>
+    matchesWords(query, r.title, r.meta),
+  );
+  const row = rows.find((r) => r.key === picked) ?? null;
 
   async function run(action: () => Promise<unknown>, message: string) {
     setSaving(true);
@@ -201,8 +207,22 @@ export function LinkInstallmentsReversalSheet({
               <Text className="text-sm text-on-surface-variant">
                 {view.empty}
               </Text>
+            ) : (
+              <Input
+                icon={Search}
+                placeholder={t('search')}
+                accessibilityLabel={t('search')}
+                value={query}
+                onChangeText={setQuery}
+                returnKeyType="search"
+              />
+            )}
+            {view.rows.length > 0 && rows.length === 0 ? (
+              <Text className="text-sm text-on-surface-variant">
+                {t('noResults')}
+              </Text>
             ) : null}
-            {view.rows.map((r) => (
+            {rows.map((r) => (
               <TwView key={r.key} className="gap-1">
                 <ChoiceRow
                   selected={picked === r.key}

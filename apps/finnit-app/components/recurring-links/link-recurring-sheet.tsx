@@ -93,11 +93,11 @@ export function LinkRecurringSheet({
   const choice = rows.find((r) => r.id === picked && !r.disabled) ?? null;
 
   async function save() {
-    if (!choice || !month) return;
+    if (!choice) return;
     setSaving(true);
     setError(null);
     try {
-      await linkRecurringPayment(transaction.id, choice.id, month, gql);
+      await linkRecurringPayment(transaction.id, choice.id, choice.month, gql);
       requestWidgetSync();
       onLinked(choice.name);
     } catch (e) {
@@ -127,7 +127,10 @@ export function LinkRecurringSheet({
                 <Badge label={t('proposed')} variant="brand" />
               ) : null
             }
-            onPress={() => setPicked(row.id)}
+            onPress={() => {
+              setPicked(row.id);
+              setMonth(row.month);
+            }}
           />
         ))}
       </TwView>
