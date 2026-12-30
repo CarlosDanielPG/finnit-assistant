@@ -7,6 +7,7 @@ import { currencyOf, type EntryDraft, type EntryErrors } from '@finnit/core/new-
 import type { EntryAccount, EntryCategory } from '@finnit/core/new-entry/graphql';
 import { accountOptions, categoryOptions } from '@finnit/core/new-entry/options';
 import type { CheckField } from '@finnit/core/receipts/prefill';
+import { NOTES_MAX } from '@finnit/core/transaction-detail/form';
 import type { PayableOption } from '@finnit/core/recurring/pay';
 import { TwView } from '@finnit/ui-native/lib/tw';
 import { DatePicker } from '@finnit/ui-native/components/ui/date-picker';
@@ -164,9 +165,7 @@ export function EntryForm({
         value={draft.note}
         onChangeText={(note) => set({ note })}
         ref={noteRef}
-        returnKeyType="done"
-        submitBehavior="blurAndSubmit"
-        maxLength={255}
+        maxLength={NOTES_MAX}
       />
       {isExpense && (payable.length > 0 || paysLocked) ? (
         <PaysField

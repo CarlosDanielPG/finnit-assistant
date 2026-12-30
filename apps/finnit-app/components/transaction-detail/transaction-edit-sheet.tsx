@@ -228,7 +228,7 @@ export function TransactionEditSheet({
           />
         ) : null}
         {rules.description ? (
-          <Input
+          <Textarea
             label={t('form.description')}
             value={form.description}
             onChangeText={(v) => set('description', v)}

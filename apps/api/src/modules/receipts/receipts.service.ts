@@ -563,6 +563,7 @@ export class ReceiptsService {
       input.description,
       MAX_RECEIPT_DESCRIPTION_LENGTH,
       'description',
+      { lines: true },
     );
     const account = await this.getAccount(input.accountId, userId);
     if (
@@ -828,13 +829,17 @@ function validDate(value: Date | string): Date {
   }
 }
 
-function cleanText(
+/** Trimmed, with single spaces; `lines` keeps the user's line breaks (a note). */
+export function cleanText(
   value: string | null | undefined,
   max: number,
   field: string,
+  { lines = false }: { lines?: boolean } = {},
 ): string | null {
   if (value === undefined || value === null) return null;
-  const text = value.replace(/\s+/g, ' ').trim();
+  const text = lines
+    ? value.replace(/\r\n?/g, '\n').trim()
+    : value.replace(/\s+/g, ' ').trim();
   if (text.length > max) {
     throw new ValidationError(`${field} is longer than ${max} characters`);
   }

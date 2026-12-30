@@ -501,3 +501,32 @@ describe('spendingByCategory', () => {
     );
   });
 });
+
+describe('a movement with only a note of several lines', () => {
+  it('is titled by its first line', () => {
+    const row = (description: string, merchantName: string | null = null) =>
+      toTransactionRow(
+        {
+          id: 'n',
+          type: 'expense',
+          amount: 80,
+          currency: 'MXN',
+          txnDate: '2026-10-12T12:00:00.000Z',
+          description,
+          merchantName,
+          displayName: merchantName ?? description,
+          isPrivate: false,
+          isPending: false,
+          source: 'manual',
+          accountId: 'a',
+          account: null,
+          category: null,
+        } as unknown as ApiTransaction,
+        CATEGORIES,
+        es,
+      ).title;
+    assert.equal(row('Mercado\n- fruta\n- pan'), 'Mercado');
+    assert.equal(row('Mercado\n- fruta', 'Don Pepe'), 'Don Pepe');
+    assert.equal(row('x'.repeat(1000)).length, 121);
+  });
+});

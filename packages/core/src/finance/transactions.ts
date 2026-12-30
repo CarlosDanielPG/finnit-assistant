@@ -117,6 +117,16 @@ export function isAliased(tx: ApiTransaction): boolean {
   return Boolean(tx.aliasId || tx.hasOwnAlias || tx.isPrivate);
 }
 
+const TITLE_MAX = 120;
+
+/** A title from a note of several lines: its first one with text, cut if long. */
+function firstLine(text: string): string {
+  const line = text.trim().split(/\s*\n\s*/)[0]!;
+  return line.length > TITLE_MAX
+    ? `${line.slice(0, TITLE_MAX).trimEnd()}…`
+    : line;
+}
+
 export function transactionTitle(tx: ApiTransaction, t: Translate): string {
   const alias = isAliased(tx) ? tx.displayName?.trim() : '';
   if (alias) return alias;
@@ -130,7 +140,7 @@ export function transactionTitle(tx: ApiTransaction, t: Translate): string {
     if (to) return t('finance.transferTo', { name: to[1]! });
   }
   if (/^Initial balance$/i.test(text)) return t('finance.initialBalance');
-  if (text) return text;
+  if (text) return firstLine(text);
   return tx.type === 'income'
     ? t('finance.fallbackTitle.income')
     : tx.type === 'expense'

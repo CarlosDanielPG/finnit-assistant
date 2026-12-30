@@ -18,9 +18,10 @@ export interface DetailForm {
 }
 
 export const MERCHANT_MAX = 120;
-export const DESCRIPTION_MAX = 500;
 /** Same limit as the API (MAX_TRANSACTION_NOTES). */
 export const NOTES_MAX = 1000;
+/** "Nuevo movimiento"'s note is saved as the description: the same limit. */
+export const DESCRIPTION_MAX = NOTES_MAX;
 
 export type DetailFormError =
   | 'amountRequired'

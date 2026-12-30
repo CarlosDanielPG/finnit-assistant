@@ -17,6 +17,7 @@ import {
   type LineDraft,
   type ScreenshotRow,
 } from '@finnit/core/screenshots/view';
+import { NOTES_MAX } from '@finnit/core/transaction-detail/form';
 import { TwView } from '@finnit/ui-native/lib/tw';
 import { Button } from '@finnit/ui-native/components/ui/button';
 import { DatePicker } from '@finnit/ui-native/components/ui/date-picker';
@@ -172,7 +173,7 @@ export function LineEditor({
           placeholder={tf('notePlaceholder')}
           value={draft.notes}
           onChangeText={(notes) => set({ notes })}
-          maxLength={1000}
+          maxLength={NOTES_MAX}
         />
         {draft.direction === 'out' && payOptions.length > 0 ? (
           <LinePaysField

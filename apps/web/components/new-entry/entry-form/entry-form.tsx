@@ -30,6 +30,7 @@ import {
 } from '@finnit/core/new-entry/options';
 import type { CheckField } from '@finnit/core/receipts/prefill';
 import type { PayableOption } from '@finnit/core/recurring/pay';
+import { NOTES_MAX } from '@finnit/core/transaction-detail/form';
 import { AmountField } from '../amount-field';
 import { PaysBand, PaysField } from '../pays-field';
 import { AttachmentField } from './fields/attachment-field';
@@ -221,7 +222,7 @@ export function EntryForm({
         value={draft.note}
         onChange={(e) => set({ note: e.target.value })}
         rows={2}
-        maxLength={255}
+        maxLength={NOTES_MAX}
       />
       {showAttachment ? (
         <AttachmentField file={file} onFileChange={onFileChange} />

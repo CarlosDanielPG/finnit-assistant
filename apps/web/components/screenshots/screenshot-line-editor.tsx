@@ -31,6 +31,7 @@ import {
   type LineDraft,
   type ScreenshotRow,
 } from '@finnit/core/screenshots/view';
+import { NOTES_MAX } from '@finnit/core/transaction-detail/form';
 import { CHECK_CLASS } from './check-class';
 import { ScreenshotPaysField } from './screenshot-pays-field';
 
@@ -153,7 +154,7 @@ export function ScreenshotLineEditor({
         value={draft.notes}
         onChange={(e) => set({ notes: e.target.value })}
         rows={2}
-        maxLength={1000}
+        maxLength={NOTES_MAX}
       />
       {draft.direction === 'out' && payOptions.length > 0 ? (
         <ScreenshotPaysField
