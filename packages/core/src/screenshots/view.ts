@@ -13,6 +13,8 @@ import type { ScreenshotImport, ScreenshotLine } from './graphql';
 export interface ScreenshotRow {
   id: string;
   merchant: string;
+  /** The bank's text, when the user renamed it. */
+  originalMerchant: string | null;
   /** "2 nov" */
   date: string;
   /** "-$299.00" / "+$2,500.00" */
@@ -71,6 +73,7 @@ export function buildScreenshotReview(
     return {
       id: line.id,
       merchant: line.merchant ?? '',
+      originalMerchant: line.originalMerchant,
       date: shortDate(dayKeyOf(line.date), locale),
       amount: line.amount > 0 ? money(signed) : '—',
       direction: line.direction,

@@ -4662,10 +4662,17 @@ type ScreenshotLine {
   """"En proceso": shown by the bank, not applied yet"""
   inProcess: Boolean!
   matchedTransaction: ScreenshotLineMatch
+
+  """The name the user gave it, else the bank's text"""
   merchant: String
 
   """The movement's notes once saved"""
   notes: String
+
+  """
+  The bank's text as read, when the user gave it another name (the movement keeps both)
+  """
+  originalMerchant: String
 
   """
   After saving: why the movement couldn't be linked to its payment (needsReceiver: a personal loan's payment with another amount, link it from the movement; failed). The movement is saved
@@ -5849,6 +5856,10 @@ input UpdateScreenshotLineInput {
   false leaves it out; true creates it (even when it looks already registered)
   """
   include: Boolean
+
+  """
+  The user's name for it (the bank's text is kept apart); "" brings the bank's back
+  """
   merchant: String
 
   """The movement's notes; "" or null clears them"""

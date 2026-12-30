@@ -4795,6 +4795,7 @@
       "inProcessHint": "El banco todavía no lo aplica. Cuenta en tu saldo y se marca hasta que llegue aplicado.",
       "category": "Categoría",
       "categoryPlaceholder": "Sin categoría",
+      "bankName": "En el banco: {name}",
       "noName": "Sin nombre",
       "errors": {
         "amountRequired": "Escribe el monto",

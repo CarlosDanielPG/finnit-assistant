@@ -81,8 +81,18 @@ export class ScreenshotLine {
   @Field()
   date: Date;
 
-  @Field({ nullable: true })
+  @Field({
+    nullable: true,
+    description: "The name the user gave it, else the bank's text",
+  })
   merchant?: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "The bank's text as read, when the user gave it another name (the movement keeps both)",
+  })
+  originalMerchant?: string | null;
 
   @Field(() => Float, { description: '0 when it could not be read' })
   amount: number;
@@ -183,7 +193,11 @@ export class UpdateScreenshotLineInput {
   @IsDate()
   date?: Date;
 
-  @Field({ nullable: true })
+  @Field({
+    nullable: true,
+    description:
+      "The user's name for it (the bank's text is kept apart); \"\" brings the bank's back",
+  })
   @IsOptional()
   @IsString()
   @MaxLength(MAX_SHOT_MERCHANT_LENGTH)

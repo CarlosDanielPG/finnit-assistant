@@ -29,6 +29,8 @@ export interface MaterializeOptions {
   adjustBalance: boolean;
   /** Stable id per line, so a line can never create two transactions. */
   externalId?: (line: ImportedTransactionRow) => string | undefined;
+  /** The name the user gave the line; the bank's text is saved as it came. */
+  aliasName?: (line: ImportedTransactionRow) => string | null | undefined;
 }
 
 /**
@@ -105,6 +107,7 @@ export class LineMaterializerService {
             txnDate: line.date,
             description: line.description,
             merchantName: line.merchant ?? line.description,
+            aliasName: options.aliasName?.(line) ?? null,
             source: options.source,
             externalId: options.externalId?.(line),
             inProcess: line.inProcess,

@@ -40,13 +40,18 @@ import {
 } from '../storage/s3-storage.service';
 import { detectFileType, safeFileName } from '../storage/file-type.util';
 import {
-  MAX_SHOT_MERCHANT_LENGTH,
   ScreenshotImport,
   ScreenshotLine,
   UpdateScreenshotLineInput,
 } from './dto/screenshot.dto';
 import { extractScreenshotWithAi } from './screenshot-ai';
-import { lineRawOf, mayPropose, type LineRaw } from './screenshot-line-raw';
+import {
+  lineNameOf,
+  lineRawOf,
+  mayPropose,
+  renameLine,
+  type LineRaw,
+} from './screenshot-line-raw';
 import {
   ScreenshotPaymentsService,
   type PaymentToLink,
@@ -469,6 +474,8 @@ export class ScreenshotsService {
 
     const raw = lineRawOf(line.raw);
     const checked = new Set(raw.review);
+    const renamed =
+      input.merchant !== undefined ? renameLine(line, input.merchant) : null;
     const data: Prisma.ImportedTransactionUpdateInput = {};
     if (input.date !== undefined) {
       const day = input.date.toISOString().slice(0, 10);
@@ -479,10 +486,10 @@ export class ScreenshotsService {
       checked.delete('date');
     }
     if (input.merchant !== undefined) {
-      const merchant =
-        input.merchant.trim().slice(0, MAX_SHOT_MERCHANT_LENGTH) || null;
-      data.merchant = merchant;
-      data.description = merchant;
+      if (renamed?.merchant !== undefined) {
+        data.merchant = renamed.merchant;
+        data.description = renamed.merchant;
+      }
       checked.delete('merchant');
     }
     if (input.amount !== undefined) {
@@ -510,7 +517,11 @@ export class ScreenshotsService {
       data.status = ImportedLineStatus.pending;
       data.matchedTransaction = { disconnect: true };
     }
-    const nextRaw: LineRaw = { ...raw, review: [...checked] };
+    const nextRaw: LineRaw = {
+      ...raw,
+      ...renamed?.raw,
+      review: [...checked],
+    };
     if (input.notes !== undefined) {
       nextRaw.notes = input.notes?.trim() || null;
     }
@@ -646,6 +657,7 @@ export class ScreenshotsService {
           matchedBy: OccurrenceMatchSource.manual,
           adjustBalance: true,
           externalId: (line) => externalIds.get(line.id),
+          aliasName: (line) => lineRawOf(line.raw).name,
         });
         const created = await tx.importedTransaction.findMany({
           where: {
@@ -807,7 +819,8 @@ export class ScreenshotsService {
     return {
       id: line.id,
       date: line.date,
-      merchant: line.merchant ?? undefined,
+      merchant: lineNameOf(line) ?? undefined,
+      originalMerchant: raw.name ? line.merchant : null,
       amount: Number(line.amount),
       direction: DEBIT_KINDS.has(line.kind) ? 'out' : 'in',
       inProcess: line.inProcess,

@@ -83,6 +83,11 @@ export function ScreenshotLineRow({
             </Badge>
           ) : null}
         </div>
+        {row.originalMerchant ? (
+          <p className="truncate text-xs text-on-surface-variant">
+            {t('bankName', { name: row.originalMerchant })}
+          </p>
+        ) : null}
         {row.payment ? (
           <p className="flex items-center gap-1.5 text-xs text-on-surface-variant">
             <CalendarCheck

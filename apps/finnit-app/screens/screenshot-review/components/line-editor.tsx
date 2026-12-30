@@ -108,7 +108,7 @@ export function LineEditor({
         <Input
           label={t('review.merchant')}
           value={draft.merchant}
-          maxLength={120}
+          maxLength={80}
           autoCorrect={false}
           onChangeText={(merchant) => set({ merchant })}
           error={errors.merchant && t(`review.errors.${errors.merchant}`)}

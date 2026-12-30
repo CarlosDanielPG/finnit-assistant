@@ -177,6 +177,16 @@ const PNG = Buffer.from(
     });
     expect(shot.lines.find((l) => l.id === didi.id)!.review).toEqual([]);
 
+    // Another name for the Netflix charge: the bank's text stays.
+    const netflix = shot.lines.find((l) => l.amount === 299)!;
+    shot = await screenshots.updateLine(netflix.id, userId, {
+      merchant: 'Tele de la sala',
+    });
+    expect(shot.lines.find((l) => l.id === netflix.id)).toMatchObject({
+      merchant: 'Tele de la sala',
+      originalMerchant: netflix.merchant,
+    });
+
     // The same file again: the same import.
     expect(
       (await screenshots.upload(userId, { buffer: PNG, size: PNG.length })).id,
@@ -238,6 +248,9 @@ const PNG = Buffer.from(
     const matched = await prisma.importedTransaction.findUniqueOrThrow({
       where: { id: line.id },
     });
+    // Renamed in the review, and still recognized by the bank's text.
+    expect(apple.aliasName).toBe('Tele de la sala');
+    expect(apple.merchantName).toBe('Netflix');
     expect(matched.matchedTransactionId).toBe(apple.id);
 
     const before = await balance();
@@ -255,6 +268,12 @@ const PNG = Buffer.from(
       where: { id: apple.id },
     });
     expect(settled.inProcess).toBe(false);
+    expect(settled.aliasName).toBe('Tele de la sala');
+    expect(
+      await prisma.transaction.count({
+        where: { accountId: cardId, txnDate: settled.txnDate, amount: 310 },
+      }),
+    ).toBe(1);
     expect(Number(settled.amount)).toBe(310);
     expect(Number(settled.balanceEffect)).toBe(-310);
     expect(await balance()).toBeCloseTo(before - 11, 2);

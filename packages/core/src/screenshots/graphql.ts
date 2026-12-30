@@ -29,7 +29,10 @@ export interface ScreenshotLine {
   id: string;
   /** ISO date-only. */
   date: string;
+  /** The user's name for it, else the bank's text. */
   merchant: string | null;
+  /** The bank's text, when the user gave it another name. */
+  originalMerchant: string | null;
   /** 0 when it couldn't be read. */
   amount: number;
   direction: 'in' | 'out';
@@ -64,7 +67,7 @@ export interface ScreenshotImport {
 }
 
 const FIELDS =
-  'id status accountHint last4 movementsRead errorMessage account { id name currency } lines { id date merchant amount direction inProcess review status categoryId matchedTransaction { id date amount name } notes pays { occurrenceId expenseId debtId name dueDate amount currency suggested } payFailed }';
+  'id status accountHint last4 movementsRead errorMessage account { id name currency } lines { id date merchant originalMerchant amount direction inProcess review status categoryId matchedTransaction { id date amount name } notes pays { occurrenceId expenseId debtId name dueDate amount currency suggested } payFailed }';
 
 /** Only its state, while the server reads it. */
 export const SCREENSHOT_STATUS_QUERY = `query ScreenshotStatus($id: ID!) { screenshotImport(id: $id) { id status } }`;

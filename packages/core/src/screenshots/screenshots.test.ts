@@ -27,6 +27,7 @@ const line = (patch: Partial<ScreenshotLine> = {}): ScreenshotLine => ({
   id: 'l1',
   date: '2026-11-02T00:00:00.000Z',
   merchant: 'Netflix',
+  originalMerchant: null,
   amount: 299,
   direction: 'out',
   inProcess: true,

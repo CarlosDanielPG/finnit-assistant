@@ -95,7 +95,7 @@ export function ScreenshotLineEditor({
       <Input
         label={t('merchant')}
         value={draft.merchant}
-        maxLength={120}
+        maxLength={80}
         autoComplete="off"
         onChange={(e) => set({ merchant: e.target.value })}
         error={errors.merchant && t(`errors.${errors.merchant}`)}

@@ -74,6 +74,11 @@ export function LineRow({
             />
           ) : null}
         </TwView>
+        {row.originalMerchant ? (
+          <Text numberOfLines={1} className="text-xs text-on-surface-variant">
+            {t('bankName', { name: row.originalMerchant })}
+          </Text>
+        ) : null}
         {row.payment ? (
           <TwView className="flex-row items-center gap-1.5">
             <Icon icon={CalendarCheck} size={12} color="--brand-ink" />
