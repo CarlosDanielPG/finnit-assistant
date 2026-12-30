@@ -205,6 +205,49 @@ const PNG = Buffer.from(
     expect(await balance()).toBeCloseTo(before - total, 2);
   });
 
+  it('works out the category again when a line is corrected, and keeps the chosen one', async () => {
+    const [cinema, food, salary] = await Promise.all(
+      (['expense', 'expense', 'income'] as const).map((kind, n) =>
+        prisma.category.create({
+          data: { userId, name: `Shots ${n}`, kind },
+        }),
+      ),
+    );
+    await prisma.merchantRule.create({
+      data: { userId, pattern: 'CINEPOLIS', categoryId: cinema.id },
+    });
+    const file = Buffer.concat([PNG, Buffer.from([7])]);
+    const { id } = await screenshots.upload(userId, {
+      buffer: file,
+      size: file.length,
+    });
+    await screenshots.process(id);
+    const lineId = (await screenshots.findById(id, userId)).lines[0].id;
+    const update = async (
+      input: Parameters<ScreenshotsService['updateLine']>[2],
+    ) => {
+      const shot = await screenshots.updateLine(lineId, userId, input);
+      const line = shot.lines.find((l) => l.id === lineId)!;
+      return [line.categoryId, line.categorySuggested];
+    };
+
+    // Suggested by the new name, and gone when nothing points to it.
+    expect(await update({ merchant: 'Cinepolis' })).toEqual([cinema.id, true]);
+    expect(await update({ merchant: 'Zzz' })).toEqual([null, false]);
+    // The user's choice stays whatever changes ("none" too)…
+    expect(await update({ categoryId: food.id })).toEqual([food.id, false]);
+    expect(await update({ merchant: 'Cinepolis', amount: 77 })).toEqual([
+      food.id,
+      false,
+    ]);
+    expect(await update({ categoryId: null })).toEqual([null, false]);
+    expect(await update({ amount: 78 })).toEqual([null, false]);
+    // …except one that no longer applies to money in the other direction.
+    expect(await update({ categoryId: salary.id })).toEqual([salary.id, false]);
+    expect(await update({ merchant: 'Cinepolis' })).toEqual([cinema.id, true]);
+    await screenshots.discard(id, userId);
+  });
+
   it('an overlapping screenshot does not register the same movements again', async () => {
     // The cut-off row has no date: it defaults to today, which must fall
     // within the matching window of the date the first test gave it.

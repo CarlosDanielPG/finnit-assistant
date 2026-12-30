@@ -24,6 +24,8 @@ export interface LineRaw {
    * movement's `aliasName`. `merchant` keeps what the screenshot says.
    */
   name?: string | null;
+  /** The user picked the category (also "none"): it isn't suggested again. */
+  categoryChosen?: boolean;
   /** The bank's text couldn't be read: `merchant` is what the user typed. */
   merchantTyped?: boolean;
   /**

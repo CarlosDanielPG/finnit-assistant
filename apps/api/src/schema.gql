@@ -4653,6 +4653,11 @@ type ScreenshotLine {
 
   """Suggested or chosen category"""
   categoryId: String
+
+  """
+  The category is the app's suggestion, not picked by the user (it follows the line's name, amount and date)
+  """
+  categorySuggested: Boolean!
   date: DateTime!
 
   """in: money into the account; out: a purchase"""

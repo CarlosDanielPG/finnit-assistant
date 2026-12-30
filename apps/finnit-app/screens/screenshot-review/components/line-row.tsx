@@ -2,6 +2,7 @@ import { useTranslations } from 'use-intl';
 import { CalendarCheck, Pencil } from 'lucide-react-native';
 
 import { checkFieldsOf, type ScreenshotRow } from '@finnit/core/screenshots/view';
+import { CATEGORY_ICONS } from '@finnit/ui-native/lib/category-icons';
 import { cn } from '@finnit/ui-native/lib/utils';
 import { TwPressable, TwView } from '@finnit/ui-native/lib/tw';
 import { Badge } from '@finnit/ui-native/components/ui/badge';
@@ -78,6 +79,15 @@ export function LineRow({
           <Text numberOfLines={1} className="text-xs text-on-surface-variant">
             {t('bankName', { name: row.originalMerchant })}
           </Text>
+        ) : null}
+        {row.category ? (
+          <TwView className="flex-row flex-wrap items-center gap-1.5">
+            <Icon icon={CATEGORY_ICONS[row.category.icon]} size={12} color="--on-surface-variant" />
+            <Text numberOfLines={1} className="shrink text-xs text-on-surface-variant">
+              {row.category.name}
+            </Text>
+            {row.category.suggested ? <Badge variant="muted" label={t('categorySuggested')} /> : null}
+          </TwView>
         ) : null}
         {row.payment ? (
           <TwView className="flex-row items-center gap-1.5">

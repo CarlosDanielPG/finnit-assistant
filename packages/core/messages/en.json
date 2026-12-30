@@ -4796,6 +4796,8 @@
       "category": "Category",
       "categoryPlaceholder": "No category",
       "bankName": "At the bank: {name}",
+      "categorySuggested": "Suggested",
+      "categorySuggestedHint": "Suggested from what we know about this transaction. If you change it, yours stays.",
       "noName": "No name",
       "errors": {
         "amountRequired": "Type the amount",

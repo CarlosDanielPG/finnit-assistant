@@ -41,6 +41,8 @@ export interface ScreenshotLine {
   /** pending: will be saved; matched: already registered; ignored: left out. */
   status: ScreenshotLineStatus;
   categoryId: string | null;
+  /** Suggested by the app, not picked by the user. */
+  categorySuggested: boolean;
   matchedTransaction: {
     id: string;
     date: string;
@@ -67,7 +69,7 @@ export interface ScreenshotImport {
 }
 
 const FIELDS =
-  'id status accountHint last4 movementsRead errorMessage account { id name currency } lines { id date merchant originalMerchant amount direction inProcess review status categoryId matchedTransaction { id date amount name } notes pays { occurrenceId expenseId debtId name dueDate amount currency suggested } payFailed }';
+  'id status accountHint last4 movementsRead errorMessage account { id name currency } lines { id date merchant originalMerchant amount direction inProcess review status categoryId categorySuggested matchedTransaction { id date amount name } notes pays { occurrenceId expenseId debtId name dueDate amount currency suggested } payFailed }';
 
 /** Only its state, while the server reads it. */
 export const SCREENSHOT_STATUS_QUERY = `query ScreenshotStatus($id: ID!) { screenshotImport(id: $id) { id status } }`;

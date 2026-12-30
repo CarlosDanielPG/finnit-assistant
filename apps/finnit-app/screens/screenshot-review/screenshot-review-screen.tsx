@@ -70,7 +70,7 @@ export function ScreenshotReviewScreen() {
   );
 
   const { hidden } = useAmountsVisibility();
-  const built = shot?.status === 'needs_review' ? buildScreenshotReview(shot, l) : null;
+  const built = shot?.status === 'needs_review' ? buildScreenshotReview(shot, l, categories) : null;
   // "Ocultar montos": the rows and the total as shown (the editor's fields keep the read values).
   const review = built && hidden ? maskScreenshotReview(built) : built;
   const close = { kind: 'close' as const, label: t('actions.close'), onPress: () => router.back() };

@@ -6,6 +6,13 @@ import {
   startOfDayIso,
   type DayKey,
 } from '../finance/dates';
+import {
+  categoryIconKey,
+  indexCategories,
+  type CategoryIndex,
+  type CategoryNode,
+  type IconKey,
+} from '../finance/categories';
 import { formatMoney } from '../finance/money';
 import type { Localizer } from '../i18n/translator';
 import type { ScreenshotImport, ScreenshotLine } from './graphql';
@@ -30,9 +37,17 @@ export interface ScreenshotRow {
   checkDate: boolean;
   checkMerchant: boolean;
   checkAmount: boolean;
-  categoryId: string | null;
+  /** What it will be saved with; null for none (or not saved). */
+  category: ScreenshotRowCategory | null;
   /** The payment the movement will pay (only expenses that will be saved). */
   payment: ScreenshotRowPayment | null;
+}
+
+/** The row's category, "Sugerida" until the user picks one. */
+export interface ScreenshotRowCategory {
+  name: string;
+  icon: IconKey;
+  suggested: boolean;
 }
 
 /** "Pago de Netflix · 12 dic" under a row. */
@@ -59,10 +74,25 @@ export interface ScreenshotReview {
   blocked: boolean;
 }
 
+function categoryOf(
+  line: ScreenshotLine,
+  index: CategoryIndex,
+): ScreenshotRowCategory | null {
+  const node = line.categoryId ? index.get(line.categoryId) : undefined;
+  if (!node || line.status !== 'pending') return null;
+  return {
+    name: node.name,
+    icon: categoryIconKey(index, node.id),
+    suggested: line.categorySuggested,
+  };
+}
+
 export function buildScreenshotReview(
   shot: ScreenshotImport,
   { locale }: Pick<Localizer, 'locale'>,
+  categories: ReadonlyArray<CategoryNode> = [],
 ): ScreenshotReview {
+  const index = indexCategories(categories);
   const currency = shot.account?.currency ?? 'MXN';
   const money = (value: number, sign: 'always' | 'negative' = 'always') =>
     formatMoney(value, currency, locale, { sign });
@@ -91,7 +121,7 @@ export function buildScreenshotReview(
       checkDate: review.has('date'),
       checkMerchant: review.has('merchant'),
       checkAmount: review.has('amount') || !(line.amount > 0),
-      categoryId: line.categoryId,
+      category: categoryOf(line, index),
       payment:
         line.pays && line.status === 'pending' && line.direction === 'out'
           ? {

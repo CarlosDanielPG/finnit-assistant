@@ -45,6 +45,7 @@ import {
   UpdateScreenshotLineInput,
 } from './dto/screenshot.dto';
 import { extractScreenshotWithAi } from './screenshot-ai';
+import { fitsLine, lineCategory } from './screenshot-category';
 import {
   lineNameOf,
   lineRawOf,
@@ -522,6 +523,7 @@ export class ScreenshotsService {
       ...renamed?.raw,
       review: [...checked],
     };
+    if (input.categoryId !== undefined) nextRaw.categoryChosen = true;
     if (input.notes !== undefined) {
       nextRaw.notes = input.notes?.trim() || null;
     }
@@ -556,6 +558,13 @@ export class ScreenshotsService {
         [updated],
         'screenshot',
       );
+      // It fills an empty category; "none" picked by the user stays.
+      if (nextRaw.categoryChosen && !updated.suggestedCategoryId) {
+        await this.prisma.importedTransaction.update({
+          where: { id: lineId },
+          data: { suggestedCategoryId: null },
+        });
+      }
     }
     // What it may pay depends on its date, amount, name and direction.
     const repropose =
@@ -567,7 +576,40 @@ export class ScreenshotsService {
     if (repropose) {
       await this.proposePayments(userId, line.screenshotImport.id, [lineId]);
     }
+    if (
+      input.merchant !== undefined ||
+      input.amount !== undefined ||
+      input.date !== undefined ||
+      input.direction !== undefined ||
+      input.pays !== undefined
+    ) {
+      await this.refreshCategory(userId, lineId);
+    }
     return this.findById(line.screenshotImport.id, userId);
+  }
+
+  /**
+   * What identifies a line changed: its category is worked out again. One
+   * the user picked stays, unless the money now goes the other way and it
+   * no longer applies.
+   */
+  private async refreshCategory(userId: string, lineId: string) {
+    const line = await this.prisma.importedTransaction.findUniqueOrThrow({
+      where: { id: lineId },
+    });
+    const raw = lineRawOf(line.raw);
+    const current = line.suggestedCategoryId;
+    if (raw.categoryChosen) {
+      if (!current || (await fitsLine(this.prisma, current, line.kind))) return;
+      delete raw.categoryChosen;
+    }
+    await this.prisma.importedTransaction.update({
+      where: { id: lineId },
+      data: {
+        suggestedCategoryId: await lineCategory(this.prisma, userId, line),
+        raw: raw as unknown as Prisma.InputJsonValue,
+      },
+    });
   }
 
   /**
@@ -827,6 +869,9 @@ export class ScreenshotsService {
       review: raw.review ?? [],
       status: line.status,
       categoryId: line.suggestedCategoryId,
+      categorySuggested: Boolean(
+        line.suggestedCategoryId && !raw.categoryChosen,
+      ),
       matchedTransaction: match
         ? {
             id: match.id,

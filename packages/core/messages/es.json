@@ -4796,6 +4796,8 @@
       "category": "Categoría",
       "categoryPlaceholder": "Sin categoría",
       "bankName": "En el banco: {name}",
+      "categorySuggested": "Sugerida",
+      "categorySuggestedHint": "Sugerida por lo que sabemos de este movimiento. Si la cambias, se queda la tuya.",
       "noName": "Sin nombre",
       "errors": {
         "amountRequired": "Escribe el monto",

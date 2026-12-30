@@ -56,7 +56,7 @@ export function ScreenshotReview({
   const t = useTranslations('screenshots.review');
   const tf = useTranslations('newEntry.fields');
   const l = useLocalizer();
-  const review = buildScreenshotReview(shot, l);
+  const review = buildScreenshotReview(shot, l, categories);
   const [editing, setEditing] = React.useState<string | null>(null);
   const accountItems = React.useMemo(
     () => accountOptions(accounts),

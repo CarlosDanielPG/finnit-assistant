@@ -29,6 +29,7 @@ import { Switch } from '@finnit/ui-native/components/ui/switch';
 import { Text } from '@finnit/ui-native/components/ui/text';
 import { Textarea } from '@finnit/ui-native/components/ui/textarea';
 
+import { SuggestedHint } from '@/components/new-entry/entry-form/fields/suggested-hint';
 import { useLocale } from '@/lib/i18n/i18n-provider';
 import { CHECK_CLASS } from './check-class';
 import { LinePaysField } from './line-pays-field';
@@ -140,17 +141,22 @@ export function LineEditor({
           value={draft.direction}
           onValueChange={(direction) => set({ direction })}
         />
-        <Select
-          label={t('review.category')}
-          options={categoryItems}
-          value={draft.categoryId}
-          onValueChange={(categoryId) => set({ categoryId })}
-          placeholder={t('review.categoryPlaceholder')}
-          searchable
-          searchPlaceholder={tf('categorySearch')}
-          emptyLabel={tf('categoryEmpty')}
-          closeLabel={tc('close')}
-        />
+        <TwView className="gap-1">
+          <Select
+            label={t('review.category')}
+            options={categoryItems}
+            value={draft.categoryId}
+            onValueChange={(categoryId) => set({ categoryId })}
+            placeholder={t('review.categoryPlaceholder')}
+            searchable
+            searchPlaceholder={tf('categorySearch')}
+            emptyLabel={tf('categoryEmpty')}
+            closeLabel={tc('close')}
+          />
+          {line.categorySuggested && draft.categoryId === line.categoryId ? (
+            <SuggestedHint label={t('review.categorySuggestedHint')} />
+          ) : null}
+        </TwView>
         <TwView className="flex-row items-center gap-3">
           <TwView className="flex-1 gap-0.5">
             <Text weight="medium" className="text-sm">

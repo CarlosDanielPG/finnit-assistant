@@ -122,6 +122,12 @@ export class ScreenshotLine {
   })
   categoryId?: string | null;
 
+  @Field({
+    description:
+      "The category is the app's suggestion, not picked by the user (it follows the line's name, amount and date)",
+  })
+  categorySuggested: boolean;
+
   @Field(() => ScreenshotLineMatch, { nullable: true })
   matchedTransaction?: ScreenshotLineMatch | null;
 
