@@ -1,5 +1,3 @@
-import * as React from 'react';
-import * as Haptics from 'expo-haptics';
 import { useTranslations } from 'use-intl';
 
 import { CalculatorInput } from '@finnit/ui-native/components/ui/calculator-input';
@@ -28,22 +26,6 @@ export function AmountField({
   className?: string;
 }) {
   const t = useTranslations('newEntry');
-  const labels = React.useMemo(
-    () => ({
-      open: t('calculator.open'),
-      done: t('calculator.done'),
-      clear: t('calculator.clear'),
-      backspace: t('calculator.backspace'),
-      plus: t('calculator.plus'),
-      minus: t('calculator.minus'),
-      times: t('calculator.times'),
-      divide: t('calculator.divide'),
-      equals: t('calculator.equals'),
-      decimal: t('calculator.decimal'),
-      invalid: t('calculator.invalid'),
-    }),
-    [t],
-  );
   return (
     <CalculatorInput
       label={t('fields.amount')}
@@ -53,8 +35,6 @@ export function AmountField({
       error={error}
       autoOpen={autoFocus}
       onDone={onDone}
-      onKeyPress={() => void Haptics.selectionAsync()}
-      labels={labels}
       className={className}
     />
   );

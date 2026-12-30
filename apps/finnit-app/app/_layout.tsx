@@ -27,6 +27,7 @@ import { MoneyFormatProvider } from '@finnit/ui-native/components/ui/money-input
 import { Toaster } from '@finnit/ui-native/components/ui/toaster';
 import { useTranslations } from 'use-intl';
 
+import { AmountCalculator } from '@/components/shell/amount-calculator';
 import { AnimatedSplash } from '@/components/shell/animated-splash';
 import { UpdateBanner } from '@/components/shell/update-banner';
 import { applyStoredToastPosition } from '@/lib/preferences/toast-position';
@@ -72,7 +73,9 @@ function ThemedApp() {
   return (
     <ThemeRoot theme={theme}>
       <MoneyFormatProvider country="MX">
-        <Navigation />
+        <AmountCalculator>
+          <Navigation />
+        </AmountCalculator>
         {/* An OTA update downloaded meanwhile: "Reiniciar" (never automatic). */}
         <UpdateBanner />
         <Toaster labels={{ close: tt('close'), expand: tt('expand'), collapse: tt('collapse') }} />
