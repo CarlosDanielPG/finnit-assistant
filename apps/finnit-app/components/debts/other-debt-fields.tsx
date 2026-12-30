@@ -34,8 +34,7 @@ export function OtherDebtFields({
   const { t, locale } = useLocalizer();
   const tf = useTranslations('debts.form');
   const accountItems = React.useMemo(
-    () =>
-      accountOptions(accounts).map(({ value, label }) => ({ value, label })),
+    () => accountOptions(accounts),
     [accounts],
   );
   const errorText = (code: DebtErrorCode | undefined) =>

@@ -76,8 +76,7 @@ export function TransferForm({
   const maskMoney = useMaskMoney();
   const today = todayKey();
   const sources = React.useMemo(
-    () =>
-      transferSources(accounts).map(({ value, label }) => ({ value, label })),
+    () => transferSources(accounts),
     [accounts],
   );
   const targets = React.useMemo(
@@ -85,7 +84,7 @@ export function TransferForm({
       (onlyCards ? cardPaymentTargets : transferTargets)(
         accounts,
         draft.fromAccountId,
-      ).map(({ value, label }) => ({ value, label })),
+      ),
     [accounts, draft.fromAccountId, onlyCards],
   );
   const from = accounts.find((a) => a.id === draft.fromAccountId);
@@ -150,6 +149,7 @@ export function TransferForm({
             });
           }}
           placeholder={t('fields.fromPlaceholder')}
+          searchable={sources.length > 6}
           searchPlaceholder={t('fields.accountSearch')}
           emptyLabel={t('fields.accountEmpty')}
           error={
@@ -172,6 +172,7 @@ export function TransferForm({
           value={draft.toAccountId ?? null}
           onValueChange={(toAccountId) => set({ toAccountId })}
           placeholder={t('fields.toPlaceholder')}
+          searchable={targets.length > 6}
           searchPlaceholder={t('fields.accountSearch')}
           emptyLabel={t('fields.toEmpty')}
           error={errors.toAccountId && t(`validation.${errors.toAccountId}`)}

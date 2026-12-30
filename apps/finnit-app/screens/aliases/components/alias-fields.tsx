@@ -15,6 +15,7 @@ import { Select } from '@finnit/ui-native/components/ui/select';
 import { SwitchField } from '@finnit/ui-native/components/ui/switch-field';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { useLocalizer } from '@/lib/i18n/i18n-provider';
 import { AliasPreview } from './alias-preview';
 import type { AliasEditor } from './use-alias-editor';
@@ -49,11 +50,7 @@ export function AliasFields({
   const categoryItems = React.useMemo(
     () => [
       { value: NONE, label: tf('categoryPlaceholder') },
-      ...categoryOptions(categories, 'any', l.locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      ...toCategoryItems(categoryOptions(categories, 'any', l.locale), categories),
     ],
     [categories, l.locale, tf],
   );

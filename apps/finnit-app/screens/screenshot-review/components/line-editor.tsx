@@ -29,6 +29,7 @@ import { Switch } from '@finnit/ui-native/components/ui/switch';
 import { Text } from '@finnit/ui-native/components/ui/text';
 import { Textarea } from '@finnit/ui-native/components/ui/textarea';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { SuggestedHint } from '@/components/new-entry/entry-form/fields/suggested-hint';
 import { useLocale } from '@/lib/i18n/i18n-provider';
 import { CHECK_CLASS } from './check-class';
@@ -70,11 +71,7 @@ export function LineEditor({
   const categoryItems = React.useMemo(
     () => [
       { value: '', label: t('review.categoryPlaceholder') },
-      ...categoryOptions(categories, draft.direction === 'in' ? 'income' : 'expense', locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      ...toCategoryItems(categoryOptions(categories, draft.direction === 'in' ? 'income' : 'expense', locale), categories),
     ],
     [categories, draft.direction, locale, t],
   );

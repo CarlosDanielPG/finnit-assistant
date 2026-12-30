@@ -8,6 +8,7 @@ import { isDebit, type StatementDetailView, type StatementLineView } from '@finn
 import { TwView } from '@finnit/ui-native/lib/tw';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { useLocalizer } from '@/lib/i18n/i18n-provider';
 
 import { StatementLineRow } from './statement-line-row';
@@ -32,11 +33,7 @@ export function StatementLines({
   const options = React.useMemo(() => {
     const of = (type: 'expense' | 'income') => [
       { value: '', label: t('lines.categoryPlaceholder') },
-      ...categoryOptions(categories, type, locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      ...toCategoryItems(categoryOptions(categories, type, locale), categories),
     ];
     return { expense: of('expense'), income: of('income') };
   }, [categories, locale, t]);

@@ -15,6 +15,7 @@ import { Textarea } from '@finnit/ui-native/components/ui/textarea';
 import { Select } from '@finnit/ui-native/components/ui/select';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { useLocale } from '@/lib/i18n/i18n-provider';
 import { AmountField } from '../amount-field';
 import { PaysBand, PaysField } from '../pays-field';
@@ -59,14 +60,10 @@ export function EntryForm({
   const marked = (field: CheckField) => (check.includes(field) ? 'border-amber-500' : undefined);
   const { locale } = useLocale();
   const today = todayKey();
-  const accountItems = React.useMemo(() => accountOptions(accounts).map(({ value, label }) => ({ value, label })), [accounts]);
+  const accountItems = React.useMemo(() => accountOptions(accounts), [accounts]);
   const categoryItems = React.useMemo(
     () =>
-      categoryOptions(categories, draft.type, locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      toCategoryItems(categoryOptions(categories, draft.type, locale), categories),
     [categories, draft.type, locale],
   );
 

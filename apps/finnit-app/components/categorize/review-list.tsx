@@ -38,6 +38,7 @@ import { Button } from '@finnit/ui-native/components/ui/button';
 import { toast } from '@finnit/ui-native/components/ui/toaster';
 import { LabelSm } from '@finnit/ui-native/components/ui/typography';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { MoveBar } from '@/components/categorize/move-sheet';
 import { useOnScrollEnd } from '@/components/shell/screen-scroll';
 import { toastError, toastSaved } from '@/lib/feedback/toasts';
@@ -119,11 +120,7 @@ export function ReviewList({
   );
   const options = React.useMemo(
     () =>
-      categoryOptions(categories, 'any', locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      toCategoryItems(categoryOptions(categories, 'any', locale), categories),
     [categories, locale],
   );
   const selected = React.useMemo(

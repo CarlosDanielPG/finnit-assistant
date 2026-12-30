@@ -88,7 +88,7 @@ export function ScreenshotReviewScreen() {
     );
   }
 
-  const accountItems = accountOptions(accounts).map(({ value, label }) => ({ value, label }));
+  const accountItems = accountOptions(accounts);
   const lineById = new Map(shot.lines.map((line) => [line.id, line]));
   const editingLine = editing ? lineById.get(editing) : undefined;
   const editingRow = editing ? review.rows.find((row) => row.id === editing) : undefined;

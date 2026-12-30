@@ -14,6 +14,7 @@ import { Select } from '@finnit/ui-native/components/ui/select';
 import { Sheet, SheetBody } from '@finnit/ui-native/components/ui/sheet';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { useGql } from '@/lib/graphql/runner';
 import { useLocalizer } from '@/lib/i18n/i18n-provider';
 
@@ -46,11 +47,7 @@ export function BudgetSheet({
   const nextKey = React.useRef(0);
   const options = React.useMemo(
     () =>
-      budgetCategoryOptions(categories, l.locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      toCategoryItems(budgetCategoryOptions(categories, l.locale), categories),
     [categories, l.locale],
   );
   const nameOf = (id: string) => categories.find((c) => c.id === id)?.name ?? tf('newCap');
