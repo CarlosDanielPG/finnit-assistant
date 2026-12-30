@@ -1009,6 +1009,14 @@
         "debit": "Cuentas de débito"
       }
     },
+    "payment": {
+      "title": "Por pagar",
+      "before": "Antes del {date} · {relative}",
+      "overdue": "Venció el {date}",
+      "minimum": "Pago mínimo: {amount}",
+      "none": "Nada por pagar todavía. El siguiente corte es el {date} y llevas {amount}.",
+      "uploadStatement": "Subir estado de cuenta"
+    },
     "creditUsage": {
       "title": "Cómo se usa tu crédito",
       "oneOff": "En una sola exhibición",

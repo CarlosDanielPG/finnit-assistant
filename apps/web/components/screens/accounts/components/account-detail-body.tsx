@@ -15,6 +15,7 @@ import {
 import { CreditUsageCard } from '@/components/accounts/credit-usage-card';
 import { InTotalSwitch } from '@/components/accounts/in-total-switch';
 import type { BalanceTimeline } from '@finnit/core/accounts/balance-history';
+import type { CardPaymentView } from '@finnit/core/accounts/card-pay';
 import type { CreditUsageView } from '@finnit/core/accounts/credit-usage';
 import type { AccountDetail } from '@finnit/core/accounts/view';
 import type { DayKey } from '@finnit/core/finance/dates';
@@ -29,6 +30,7 @@ export function AccountDetailBody({
   detail,
   timeline,
   creditUsage,
+  payment,
   focused,
   cardHref,
   creditCardIds,
@@ -37,6 +39,7 @@ export function AccountDetailBody({
   detail: AccountDetail;
   timeline: BalanceTimeline | null;
   creditUsage: CreditUsageView | null;
+  payment: CardPaymentView | null;
   focused: boolean;
   /** The card's own page. */
   cardHref: string;
@@ -52,7 +55,7 @@ export function AccountDetailBody({
         <BalanceDayStats timeline={timeline} />
       </>
     ) : (
-      <AccountStats detail={detail} usage={creditUsage} />
+      <AccountStats detail={detail} usage={creditUsage} payment={payment} />
     );
   const usage = creditUsage ? <CreditUsageCard usage={creditUsage} /> : null;
   const chart = timeline ? (

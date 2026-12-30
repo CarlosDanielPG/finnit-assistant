@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { cardPayTarget } from './card-pay';
+import { testLocalizer } from '../i18n/testing';
+import { buildCardPayment, cardPayTarget } from './card-pay';
 import type { ApiCardPeriod } from './card-period';
 
 const period = (over: Partial<ApiCardPeriod>): ApiCardPeriod => ({
@@ -92,5 +93,40 @@ describe('the card payment at the top', () => {
       '',
     );
     assert.equal(cardPayTarget([]), null);
+  });
+});
+
+describe('how much to pay and by when', () => {
+  const es = testLocalizer('es');
+  const today = '2026-11-21';
+
+  it('says what is left of the cycle to pay and its due date', () => {
+    const due = period({ paid: 3000, remaining: 4000, minimumPayment: 350 });
+    assert.deepEqual(buildCardPayment([open, due], today, es), {
+      amount: '$4,000.00',
+      when: 'Antes del 27 nov · En 6 días',
+      // Already covered by what was paid.
+      minimum: null,
+      state: 'due',
+    });
+    assert.equal(
+      buildCardPayment([period({ minimumPayment: 350 })], today, es)?.minimum,
+      'Pago mínimo: $350.00',
+    );
+  });
+
+  it('says when it is overdue', () => {
+    const unpaid = period({ status: 'unpaid', remaining: 500 });
+    const view = buildCardPayment([open, unpaid], '2026-12-01', es)!;
+    assert.equal(view.state, 'overdue');
+    assert.equal(view.when, 'Venció el 27 nov');
+  });
+
+  it('has nothing to pay between cycles, and nothing to say without them', () => {
+    const paid = period({ status: 'paid', remaining: 0, paid: 7000 });
+    const view = buildCardPayment([open, paid], today, es)!;
+    assert.equal(view.amount, '$0.00');
+    assert.match(view.when, /7 dic y llevas \$1,250\.50/);
+    assert.equal(buildCardPayment([], today, es), null);
   });
 });

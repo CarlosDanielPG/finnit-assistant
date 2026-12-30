@@ -18,6 +18,30 @@ export interface ApiCreditUsage {
   plans: number;
 }
 
+/** Several cards' credit used in one request (the accounts' list). */
+export function creditUsagesRequest(accountIds: readonly string[]): {
+  query: string;
+  variables: Record<string, string>;
+} {
+  return {
+    query: `query CreditUsages(${accountIds.map((_, i) => `$c${i}: String!`).join(', ')}) { ${accountIds
+      .map(
+        (_, i) =>
+          `c${i}: creditUsage(accountId: $c${i}) { ${CREDIT_USAGE_FIELDS} }`,
+      )
+      .join(' ')} }`,
+    variables: Object.fromEntries(accountIds.map((id, i) => [`c${i}`, id])),
+  };
+}
+
+/** The answer of `creditUsagesRequest`, by account. */
+export function creditUsagesOf(
+  accountIds: readonly string[],
+  data: Record<string, ApiCreditUsage | null> | null | undefined,
+): Map<string, ApiCreditUsage | null> {
+  return new Map(accountIds.map((id, i) => [id, data?.[`c${i}`] ?? null]));
+}
+
 export interface CreditUsageView {
   /** Credit used: what the card owes plus installments it doesn't have yet. */
   total: string;

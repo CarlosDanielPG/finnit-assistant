@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import { ACCOUNT_DETAIL_QUERY, CARD_SUMMARY_QUERY, OVERVIEW_QUERY } from '../accounts/request';
 import { CARD_PERIODS_QUERY } from '../accounts/card-period';
+import { creditUsagesRequest } from '../accounts/credit-usage';
 import { HISTORY_QUERY, historyVariables } from '../history/request';
 import { RESOLVE_TRANSFER_SUGGESTION_MUTATION } from '../transfers/suggestions';
 import { SET_CREDIT_CARD_TERMS_MUTATION } from '../accounts/api';
@@ -101,6 +102,13 @@ describe('offline cards, balances and transfer suggestions', () => {
     const summary = await run(store, CARD_SUMMARY_QUERY, { accountId: 'card', year: 2026, month: 11 });
     assert.equal(summary.creditUsage.plans, 0);
     assert.equal(summary.cardMonthSummary.statement, null);
+
+    // Every card at once, for the accounts' list.
+    const usages = creditUsagesRequest(['card', 'other']);
+    assert.equal(operationCoverage(usages.query).local, true);
+    const all = await run(store, usages.query, usages.variables);
+    assert.deepEqual(all.c0, summary.creditUsage);
+    assert.equal(all.c1, null);
   });
 
   it("answers an account's detail with its balance day by day", async () => {

@@ -18,11 +18,13 @@ import {
   buildAccounts,
   maskAccountDetail,
   maskAccountSummary,
+  withCreditUsage,
 } from '@finnit/core/accounts/view';
 import {
   buildCreditUsageView,
   maskCreditUsageView,
 } from '@finnit/core/accounts/credit-usage';
+import { buildCardPayment, maskCardPayment } from '@finnit/core/accounts/card-pay';
 import { CARD_TABS, parseTab } from '@finnit/core/recurring/tabs';
 import { indexCategories } from '@finnit/core/finance/categories';
 import {
@@ -49,6 +51,7 @@ import {
 import { InTotalSwitch } from '@/components/accounts/in-total-switch';
 import { Screen } from '@/components/shell/screen';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCardPeriods } from '@/lib/accounts/use-card-periods';
 import { useLocalizer } from '@/lib/i18n/i18n-provider';
 import { appHref } from '@/lib/nav/app-href';
 import { useMaskedView } from '@/lib/privacy/use-masked';
@@ -79,7 +82,7 @@ export function AccountDetailScreen() {
   const [accountsResult, refetchAccounts] = useQuery<AccountsResult>({
     query: ACCOUNTS_QUERY,
   });
-  const card = React.useMemo(() => {
+  const found = React.useMemo(() => {
     if (!accountsResult.data) return null;
     const all = buildAccounts(
       accountsResult.data.accounts.edges.map((e) => e.node),
@@ -106,8 +109,13 @@ export function AccountDetailScreen() {
   const [summaryResult, refetchSummary] = useQuery<CardMonthResult>({
     query: CARD_SUMMARY_QUERY,
     variables: { accountId, ...month },
-    pause: card?.type !== 'credit',
+    pause: found?.type !== 'credit',
   });
+  // With the installments its balance doesn't have yet in the credit used.
+  const creditUsage = summaryResult.data?.creditUsage ?? null;
+  const card = React.useMemo(() => (found ? withCreditUsage(found, creditUsage, l) : null), [found, creditUsage, l]);
+  const periods = useCardPeriods(accountId, card?.type === 'credit');
+  const payment = React.useMemo(() => (periods ? buildCardPayment(periods, today, l) : null), [periods, today, l]);
 
   const detail = React.useMemo(() => {
     if (!card || !detailResult.data) return null;
@@ -127,14 +135,15 @@ export function AccountDetailScreen() {
   }, [card, detailResult.data, summaryResult.data, today, l]);
 
   const usage = React.useMemo(
-    () => (card ? buildCreditUsageView(summaryResult.data?.creditUsage ?? null, card.currency, card.credit?.limit ?? null, l) : null),
-    [card, summaryResult.data, l],
+    () => (card ? buildCreditUsageView(creditUsage, card.currency, card.credit?.limit ?? null, l) : null),
+    [card, creditUsage, l],
   );
 
   // "Ocultar montos": what the screen shows; the actions keep the account.
   const shownCard = useMaskedView(card, maskAccountSummary);
   const shownDetail = useMaskedView(detail, maskAccountDetail);
   const shownUsage = useMaskedView(usage, maskCreditUsageView);
+  const shownPayment = useMaskedView(payment, maskCardPayment);
 
   const refreshing =
     (accountsResult.fetching || detailResult.fetching) && Boolean(detail);
@@ -160,7 +169,7 @@ export function AccountDetailScreen() {
       {card && detail && shownCard && shownDetail ? (
         <TwView className="gap-4">
           {/* In the content (not the header) so the tabs' offset counts it. */}
-          <AccountActionsRow account={card} holderName={user?.name ?? ''} />
+          <AccountActionsRow account={card} holderName={user?.name ?? ''} periods={periods} />
           <TwView
             className="self-center"
             style={{ width: '100%', maxWidth: 360 }}
@@ -182,7 +191,7 @@ export function AccountDetailScreen() {
           ) : null}
           {card.type === 'credit' ? (
             <TwView onLayout={(event) => setSnapTo(event.nativeEvent.layout.y)}>
-              <CardTabs card={card} detail={shownDetail} usage={shownUsage} tab={tab} />
+              <CardTabs card={card} detail={shownDetail} usage={shownUsage} payment={shownPayment} tab={tab} />
             </TwView>
           ) : (
             <>

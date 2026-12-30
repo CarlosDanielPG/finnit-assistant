@@ -1009,6 +1009,14 @@
         "debit": "Debit accounts"
       }
     },
+    "payment": {
+      "title": "To pay",
+      "before": "Before {date} · {relative}",
+      "overdue": "Was due on {date}",
+      "minimum": "Minimum payment: {amount}",
+      "none": "Nothing to pay yet. The next cut-off is {date}, with {amount} so far.",
+      "uploadStatement": "Upload statement"
+    },
     "creditUsage": {
       "title": "How your credit is used",
       "oneOff": "One-off",

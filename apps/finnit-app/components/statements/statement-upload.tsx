@@ -22,6 +22,7 @@ export function StatementUpload({
   onQueued,
 }: {
   cards: { value: string; label: string }[];
+  /** The card chosen on mount: a later one needs another `key`. */
   initialAccountId?: string;
   onUploaded: (id: string) => void;
   /** No connection: the PDF waits on the phone and uploads when it's back. */
@@ -30,7 +31,9 @@ export function StatementUpload({
   const t = useTranslations('statements');
   const tc = useTranslations('common');
   const router = useRouter();
-  const [accountId, setAccountId] = React.useState<string | null>(initialAccountId ?? (cards.length === 1 ? cards[0]!.value : null));
+  const [accountId, setAccountId] = React.useState<string | null>(
+    () => cards.find((c) => c.value === initialAccountId)?.value ?? (cards.length === 1 ? cards[0]!.value : null),
+  );
   const [file, setFile] = React.useState<LocalFile | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [uploading, setUploading] = React.useState(false);

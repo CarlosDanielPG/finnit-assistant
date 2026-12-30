@@ -26,7 +26,18 @@ export function StatementsScreen() {
   const t = useTranslations('statements');
   const tOffline = useTranslations('offline');
   const router = useRouter();
-  const params = useLocalSearchParams<{ account?: string }>();
+  // `?account=` (a card's "Subir estado de cuenta"): this tab stays mounted,
+  // so each arrival starts the upload again with its card, then the param goes.
+  const { account } = useLocalSearchParams<{ account?: string }>();
+  const [arrival, setArrival] = React.useState<{ account: string | undefined; count: number }>({ account, count: 0 });
+  const [lastAccount, setLastAccount] = React.useState(account);
+  if (account !== lastAccount) {
+    setLastAccount(account);
+    if (account) setArrival((current) => ({ account, count: current.count + 1 }));
+  }
+  React.useEffect(() => {
+    if (account) router.setParams({ account: undefined });
+  }, [account, router]);
   const { view, loading, error, refreshing, refresh } = useView({
     query: STATEMENTS_QUERY,
     variables: { first: STATEMENTS_PAGE_SIZE },
@@ -59,8 +70,9 @@ export function StatementsScreen() {
       {view ? (
         <TwView className="gap-5">
           <StatementUpload
+            key={arrival.count}
             cards={view.cards}
-            initialAccountId={params.account}
+            initialAccountId={arrival.account}
             onUploaded={(id) => {
               toast.info(t('processing'), { description: t('processingHint') });
               refresh();
