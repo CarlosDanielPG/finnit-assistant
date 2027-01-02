@@ -1043,6 +1043,7 @@ The first mapping found these gaps; all of them were worked on the same day, on 
   - "Tarda unos segundos. Puedes salir y volver después." while processing; polls every 3 s.
   - Server error message, when any.
   - "Resumen del estado" card with the fact rows.
+  - "Este estado trae otras fechas" card, when its cut-off isn't its period's: "Cambiar fechas" (the sheet of the card period, filled in) or "Dejar las del periodo", which stops asking.
   - "Cuadre" card: "Los movimientos cuadran con el saldo al corte." or the mismatch warning.
   - "Movimientos ({n})" card:
     - "No hay movimientos extraídos." when empty
@@ -1211,7 +1212,7 @@ The first mapping found these gaps; all of them were worked on the same day, on 
 - **Purpose:** One billing cycle: its charges, the payments to it, and the installments it bills.
 - **Contents:**
   - Title "Periodo {range}" (fallback "Movimientos"); back arrow.
-  - **Fixed under the header:** the compact cycle summary (status, headline, progress, split box, interest hint) with "Pagar este periodo" and "Registrar intereses". Then segmented tabs "Gastos" / "Pagos al periodo" / "Pagos a meses" (`?tab=`: `movements` / `payments` / `installments`).
+  - **Fixed under the header:** the compact cycle summary (status, headline, progress, split box, interest hint) with "Pagar este periodo", "Registrar intereses" and "Cambiar fechas" ("· Fechas propias" next to the range when the period has its own). Then segmented tabs "Gastos" / "Pagos al periodo" / "Pagos a meses" (`?tab=`: `movements` / `payments` / `installments`).
   - **Gastos:**
     - figures "Gastos" (count) and "Total cargado" (red)
     - day groups with sticky pill headings and history-style rows (with AI suggestion pills)
@@ -1229,6 +1230,7 @@ The first mapping found these gaps; all of them were worked on the same day, on 
 - **Actions:**
   - "Pagar este periodo" → `/new-entry` transfer prefilled.
   - "Registrar intereses" → `/new-entry` expense prefilled.
+  - "Cambiar fechas" → sheet (`components/accounts/period-dates-sheet.tsx`): "Corte", "Fecha límite de pago", "Solo este periodo" / "Este y los siguientes", "Guardar fechas" and, with own dates, "Volver a las fechas normales". Dates that overlap another period are refused in place. Works offline.
   - Rows open the movement detail.
   - Plan rows open `/planning/debts/[id]`.
   - "Ver todos en el historial" opens Historial.

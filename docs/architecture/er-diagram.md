@@ -71,6 +71,8 @@ erDiagram
 
   ACCOUNT ||--o{ TRANSACTION : posts
   ACCOUNT ||--o| CREDIT_CARD_TERMS : has_credit_terms
+  CREDIT_CARD_TERMS ||--o{ CARD_PERIOD_DATES : changes_dates_of
+  CREDIT_CARD_TERMS ||--o{ CARD_PAST_TERMS : had_before
   ACCOUNT ||--o{ LINKED_ACCOUNT : maps_to_provider
 
   CATEGORY ||--o{ TRANSACTION : classifies
@@ -138,6 +140,22 @@ erDiagram
     text min_payment_rule
     int2 grace_period_days
     timestamptz updated_at
+  }
+
+  CARD_PERIOD_DATES {
+    text id PK
+    uuid account_id FK
+    varchar month
+    date statement_date
+    date payment_due_date
+  }
+
+  CARD_PAST_TERMS {
+    text id PK
+    uuid account_id FK
+    varchar until_month
+    int2 statement_day
+    int2 payment_due_day
   }
 
   CATEGORY {
