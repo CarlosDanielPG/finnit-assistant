@@ -94,6 +94,7 @@ Also updated December 6, 2026 (app): a card period's detail with tabs, "Pagar ta
 | Admin: Lista de espera | ✅ | ⏳ | — |
 | Admin: Soporte (`/admin/support`: list, filters, detail with status and internal note) | ✅ | ⏳ | Untested in the browser · Replies are sent by hand from the admin's email client |
 | Admin: Configuración global (Inteligencia artificial, Bancos; IA has "Uso del asesor": the advisor's messages, calls and tokens per month, per model and per user) | ✅ | ⏳ | — |
+| Admin: Categorías (`/admin/settings/categories`: the shared catalog; add, edit, reorder, retire and restore) | ✅ | ⏳ | Seen in a browser (desktop and phone width), its dialogs not clicked through |
 | Admin: Funciones (`/admin/settings/features`: mode, platforms, minimum app version, user list per flag) | ✅ | ⏳ | Untested in the browser |
 | Admin: advisor limits ("Asesor: mensajes por usuario" in Inteligencia artificial; Usuarios → "Límites del asesor") | ✅ | ⏳ | Untested in the browser |
 

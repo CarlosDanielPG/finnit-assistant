@@ -65,6 +65,7 @@ Checkboxes reflect the **API** state, verified against the code. Per-platform st
 ### 4. Categories ✅ IMPLEMENTED
 - [x] Default hierarchical category list (e.g., "Food > Groceries").
 - [x] CRUD for user-defined categories.
+- [x] Admins manage the shared catalog in the web panel (add, edit, reorder, retire, restore).
 - [x] Merchant "memory rules" for auto-categorization (see feature 16).
 
 ---

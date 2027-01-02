@@ -164,6 +164,8 @@ erDiagram
     uuid parent_id FK
     text name
     boolean is_default
+    timestamp retired_at
+    timestamp catalog_edited_at
     int2 sort_order
     timestamptz created_at
   }

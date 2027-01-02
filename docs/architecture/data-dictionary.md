@@ -103,7 +103,9 @@ id | uuid | ✔ | Category identifier | PK
 user_id | uuid | — | Owner (null if default) | FK→user.id, allows global
 parent_id | uuid | — | Parent category | FK→category.id
 name | text | ✔ | Category name | —
-is_default | boolean | ✔ | Default category marker | Read-only for system
+is_default | boolean | ✔ | Default category marker | Only admins change these rows
+retired_at | timestamp | — | When an admin retired it from the catalog: no longer offered, kept by what uses it | Catalog rows only (check constraint)
+catalog_edited_at | timestamp | — | When an admin last changed it: the start-up sync with `default-categories.ts` skips it | Catalog rows only (check constraint); not synced to devices
 sort_order | int2 | — | Suggested order | UI
 created_at | timestamptz | ✔ | Creation | —
 
