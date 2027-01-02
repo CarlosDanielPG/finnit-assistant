@@ -12,6 +12,7 @@ import {
   checkFieldsOf,
   type ScreenshotRow,
 } from '@finnit/core/screenshots/view';
+import { CATEGORY_ICONS } from '@/lib/finance/category-icons';
 import { CHECK_CLASS } from './check-class';
 
 /**
@@ -35,6 +36,7 @@ export function ScreenshotLineRow({
   const tn = useTranslations('newEntry');
   const name = row.merchant || t('noName');
   const id = `shot-line-${row.id}`;
+  const CategoryIcon = row.category ? CATEGORY_ICONS[row.category.icon] : null;
   return (
     <div
       className={cn(
@@ -83,6 +85,20 @@ export function ScreenshotLineRow({
             </Badge>
           ) : null}
         </div>
+        {row.originalMerchant ? (
+          <p className="truncate text-xs text-on-surface-variant">
+            {t('bankName', { name: row.originalMerchant })}
+          </p>
+        ) : null}
+        {row.category && CategoryIcon ? (
+          <p className="flex flex-wrap items-center gap-1.5 text-xs text-on-surface-variant">
+            <CategoryIcon aria-hidden className="size-3.5 shrink-0" />
+            <span className="min-w-0 truncate">{row.category.name}</span>
+            {row.category.suggested ? (
+              <Badge variant="muted">{t('categorySuggested')}</Badge>
+            ) : null}
+          </p>
+        ) : null}
         {row.payment ? (
           <p className="flex items-center gap-1.5 text-xs text-on-surface-variant">
             <CalendarCheck

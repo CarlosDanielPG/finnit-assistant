@@ -73,7 +73,8 @@ export class CategoriesResolver {
   }
 
   @ResolveField('hidden', () => Boolean, {
-    description: 'Whether the user hid it from their pickers',
+    description:
+      'Left out of the pickers: the user hid it, or an admin retired it',
   })
   async hidden(
     @Parent() category: Category,

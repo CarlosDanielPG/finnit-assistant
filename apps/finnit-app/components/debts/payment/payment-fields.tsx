@@ -12,6 +12,7 @@ import { MoneyInput } from '@finnit/ui-native/components/ui/money-input';
 import { Select } from '@finnit/ui-native/components/ui/select';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { useLocalizer } from '@/lib/i18n/i18n-provider';
 
 /** A new loan payment's amount, date, paying account and (for an expense) category. */
@@ -38,14 +39,10 @@ export function PaymentFields({
   const tf = useTranslations('debts.payment');
   const { t, locale } = useLocalizer();
   const errorText = (code: PaymentErrorCode | undefined) => (code ? t(`debts.paymentValidation.${code}`) : undefined);
-  const sourceItems = React.useMemo(() => accountOptions(sources).map(({ value, label }) => ({ value, label })), [sources]);
+  const sourceItems = React.useMemo(() => accountOptions(sources), [sources]);
   const categoryItems = React.useMemo(
     () =>
-      budgetCategoryOptions(categories, locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      toCategoryItems(budgetCategoryOptions(categories, locale), categories),
     [categories, locale],
   );
 

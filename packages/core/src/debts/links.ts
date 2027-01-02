@@ -5,6 +5,8 @@
  * movements close in amount and naming the loan). Shared by the web and
  * the mobile app.
  */
+import { matchesWords } from '../text/word-search';
+
 import type { GqlRunner } from '../graphql/request';
 import { dayKeyOf, fullDate, longDate, type DayKey } from '../finance/dates';
 import { DEFAULT_CURRENCY, formatMoney } from '../finance/money';
@@ -194,6 +196,20 @@ export function buildLinkOptionsView(
     initialDebtId: initial?.debtId ?? null,
     initialOccurrenceId: initial ? initialPaymentOf(initial) : null,
   };
+}
+
+/** The payments a search finds, of any loan: "didi dic" (loose words). */
+export function searchLoanPayments(
+  view: LinkOptionsView,
+  query: string,
+): { loan: LinkLoanRow; payment: LinkTargetRow }[] {
+  return view.loans.flatMap((loan) =>
+    loan.payments
+      .filter((p) =>
+        matchesWords(query, loan.label, p.dateLabel, p.amountLabel),
+      )
+      .map((payment) => ({ loan, payment })),
+  );
 }
 
 /** The suggested payment, else the only one there is. */

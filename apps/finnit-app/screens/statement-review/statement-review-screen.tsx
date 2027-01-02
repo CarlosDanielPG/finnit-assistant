@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslations } from 'use-intl';
 
+import { statementOfferView } from '@finnit/core/accounts/card-period-dates';
 import { todayKey } from '@finnit/core/finance/dates';
 import type { Connection } from '@finnit/core/finance/types';
 import type { EntryCategory } from '@finnit/core/new-entry/graphql';
@@ -18,6 +19,7 @@ import { useMaskedView } from '@/lib/privacy/use-masked';
 
 import { LinkLineSheet } from './components/link-line-sheet';
 import { StatementActions } from './components/statement-actions';
+import { StatementDatesOfferCard } from './components/statement-dates-offer';
 import { StatementLines } from './components/statement-lines';
 import { StatementSummary } from './components/statement-summary';
 import { useStatementActions } from './use-statement-actions';
@@ -43,6 +45,11 @@ export function StatementReviewScreen() {
         l,
       ),
       currency: data.statementImport.currency,
+      datesOffer: statementOfferView(
+        data.statementImport,
+        data.accounts.edges.find((e) => e.node.id === data.statementImport.accountId)?.node,
+        l,
+      ),
       categories: data.categories,
     }),
   });
@@ -95,6 +102,7 @@ export function StatementReviewScreen() {
           ) : null}
           {!working && detail.status !== 'failed' ? (
             <>
+              {view.datesOffer ? <StatementDatesOfferCard offer={view.datesOffer} onChanged={refresh} /> : null}
               <StatementSummary view={shown} />
               <StatementLines
                 view={shown}

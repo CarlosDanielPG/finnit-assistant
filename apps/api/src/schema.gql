@@ -1043,6 +1043,34 @@ type CardMonthSummary {
   year: Int!
 }
 
+"""The days a card had for its periods before `untilMonth`"""
+type CardPastTerms {
+  paymentDueDay: Int!
+  statementDay: Int!
+
+  """YYYY-MM, exclusive"""
+  untilMonth: String!
+}
+
+"""A card's period whose dates the user changed"""
+type CardPeriodDates {
+  """
+  The period's place in the card's sequence (YYYY-MM): the month its cut-off normally falls in
+  """
+  month: String!
+
+  """Its last day to pay (YYYY-MM-DD)"""
+  paymentDueDate: String!
+
+  """Its cut-off (YYYY-MM-DD)"""
+  statementDate: String!
+}
+
+enum CardPeriodScope {
+  following
+  period
+}
+
 """
 Card installments without a purchase charge on a manual card: included = the card's balance already has what is left of the purchase; add = record an adjustment that adds it. Either way the card bills the installments at its cut-offs from then on
 """
@@ -1095,6 +1123,33 @@ type CashFlowProjection {
   projectedBalance: Float!
 }
 
+"""A category of the global catalog, as the admin panel edits it"""
+type CatalogCategory {
+  icon: String
+  id: ID!
+  kind: CategoryKind!
+  nameEn: String!
+  nameEs: String!
+  parentId: String
+
+  """
+  The app files things under it (or under one of its subcategories): it cannot be retired
+  """
+  required: Boolean!
+
+  """No longer offered; what already uses it keeps it"""
+  retired: Boolean!
+
+  """Every user's movements with it"""
+  transactionCount: Int!
+}
+
+"""One place before or after among its siblings"""
+enum CatalogMove {
+  down
+  up
+}
+
 type Category {
   children: [Category!]
 
@@ -1110,7 +1165,7 @@ type Category {
   """
   excludeFromTotals: Boolean!
 
-  """Whether the user hid it from their pickers"""
+  """Left out of the pickers: the user hid it, or an admin retired it"""
   hidden: Boolean!
 
   """Icon key the clients know; null: the parent's, or by name"""
@@ -1118,7 +1173,7 @@ type Category {
   id: String!
 
   """
-  Part of the global catalog: shared by every user, nobody edits it (users hide it)
+  Part of the global catalog: shared by every user, only admins edit it (users hide it)
   """
   isDefault: Boolean!
 
@@ -1133,6 +1188,11 @@ type Category {
   originalName: String!
   parent: Category
   parentId: String
+
+  """
+  An admin retired it from the catalog: no longer offered, kept by what already uses it. Only the category queries answer it
+  """
+  retired: Boolean
   sortOrder: Float
   userId: String
 
@@ -1279,6 +1339,20 @@ input CreateBudgetInput {
   currency: String!
   month: Int!
   year: Int!
+}
+
+input CreateCatalogCategoryInput {
+  icon: String
+
+  """
+  Main categories only (a subcategory takes its parent's); defaults to expense. It doesn't change later
+  """
+  kind: CategoryKind
+  nameEn: String!
+  nameEs: String!
+
+  """The main category it goes under; null: a main category"""
+  parentId: String
 }
 
 input CreateCategoryInput {
@@ -1623,6 +1697,9 @@ type CreditCardPeriod {
   """
   noInterestPayment: Float!
 
+  """The user set its dates (`setCardPeriodDates`)"""
+  ownDates: Boolean!
+
   """Payments and credits between the cut-off and the due date"""
   paid: Float!
 
@@ -1667,7 +1744,13 @@ type CreditCardTerms {
   gracePeriodDays: Float
   interestRateAnnual: Float
   minPaymentRule: String
+
+  """Its earlier days, oldest first; the current ones are above"""
+  past: [CardPastTerms!]!
   paymentDueDay: Float!
+
+  """Periods with dates of their own, oldest first"""
+  periods: [CardPeriodDates!]!
   statementDay: Float!
   updatedAt: DateTime!
 }
@@ -2939,6 +3022,9 @@ type Mutation {
   createBankConnectSession: BankConnectSession!
   createBudget(input: CreateBudgetInput!): Budget!
   createBudgetFromTemplate(input: BudgetFromTemplateInput!): Budget!
+
+  """Admin only"""
+  createCatalogCategory(input: CreateCatalogCategoryInput!): [CatalogCategory!]!
   createCategory(input: CreateCategoryInput!): Category!
 
   """Adds a contact; returns the existing one with that name"""
@@ -3119,6 +3205,9 @@ type Mutation {
   """
   mergeTransactions(input: MergeTransactionsInput!): Transaction!
 
+  """Admin only. Swaps it with the sibling before or after"""
+  moveCatalogCategory(direction: CatalogMove!, id: ID!): [CatalogCategory!]!
+
   """
   "Recalcular con el saldo del banco": compares the account's recorded movements with the bank's last balance now (as the next sync would), updating or removing its "Diferencia con el banco". False for an account not linked to a bank
   """
@@ -3185,6 +3274,9 @@ type Mutation {
   Moves an open scheduled payment of a loan to another day (it keeps its schedule date)
   """
   rescheduleLoanPayment(dueDate: DateTime!, occurrenceId: ID!): Debt!
+
+  """Takes a period's own dates away: it follows the card's days again"""
+  resetCardPeriodDates(input: ResetCardPeriodDatesInput!): CreditCardPeriod!
   resetPassword(input: ResetPasswordInput!): Boolean!
 
   """Sets a new privacy PIN with the emailed link"""
@@ -3194,8 +3286,18 @@ type Mutation {
   resolveDuplicateSuggestion(input: ResolveDuplicateSuggestionInput!): Boolean!
   resolveTransferSuggestion(id: ID!, input: ResolveTransferSuggestionInput!): Boolean!
 
+  """
+  Admin only. Offers it again, with its subcategories and its main category
+  """
+  restoreCatalogCategory(id: ID!): [CatalogCategory!]!
+
   """"Reactivar": a cancelled movement counts again"""
   restoreTransaction(id: ID!): Transaction!
+
+  """
+  Admin only. Stops offering it (and its subcategories) to everyone; what already uses it keeps it
+  """
+  retireCatalogCategory(id: ID!): [CatalogCategory!]!
 
   """Revokes one of the user’s API keys: it stops working at once"""
   revokeApiKey(id: ID!): Boolean!
@@ -3229,6 +3331,11 @@ type Mutation {
   "Pausar sincronización": paused, the connection is not synced (scheduled or manual) until resumed; its movements stay
   """
   setBankConnectionPaused(id: ID!, paused: Boolean!): BankConnection!
+
+  """
+  Changes a period's cut-off and payment date: only that one, or that one and the following (earlier ones keep theirs). The card's installments follow their cut-offs. Refused (`extensions.reason` `cardPeriodDates.…`) when periods would overlap or it would be due before its cut-off
+  """
+  setCardPeriodDates(input: SetCardPeriodDatesInput!): CreditCardPeriod!
 
   """
   Puts a card purchase in installments without its charge (on a card no bank updates) in the card's balance: included = the balance already has what is left; add = an adjustment adds it. The card bills its installments from then on
@@ -3388,6 +3495,9 @@ type Mutation {
   Changes the day and amount of one installment of a card purchase (optionally moving the next ones to that day of the following months)
   """
   updateCardInstallment(input: UpdateCardInstallmentInput!): Debt!
+
+  """Admin only"""
+  updateCatalogCategory(id: ID!, input: UpdateCatalogCategoryInput!): [CatalogCategory!]!
   updateCategory(
     """The version the client saw; refused with STALE_VERSION when it changed"""
     expectedVersion: Int
@@ -3765,6 +3875,9 @@ type Query {
   cashFlowBaseline: CashFlowBaseline!
   cashFlowProjection(monthsAhead: Int! = 6): [CashFlowProjection!]!
 
+  """Admin only. The global catalog in order, retired ones too"""
+  catalogCategories: [CatalogCategory!]!
+
   """
   The catalog and the user's own categories; with includeHidden, also the ones they hid
   """
@@ -3836,6 +3949,11 @@ type Query {
 
   """Possible duplicates waiting for the user"""
   duplicateSuggestions(after: String, first: Int = 20): DuplicateSuggestionConnection!
+
+  """
+  The names the user gave to their expenses or income of the last year (typed by hand, or an automatic or own name on a bank's movement), most used first, for the new-entry form to offer while typing. Private movements are left out
+  """
+  entryNames(type: TransactionType!): [String!]!
 
   """Admin only"""
   featureFlags: [FeatureFlag!]!
@@ -4570,6 +4688,13 @@ input RequestPasswordResetInput {
   email: String!
 }
 
+input ResetCardPeriodDatesInput {
+  accountId: ID!
+
+  """The period's cut-off now (YYYY-MM-DD)"""
+  period: String!
+}
+
 input ResetPasswordInput {
   newPassword: String!
   token: String!
@@ -4653,6 +4778,11 @@ type ScreenshotLine {
 
   """Suggested or chosen category"""
   categoryId: String
+
+  """
+  The category is the app's suggestion, not picked by the user (it follows the line's name, amount and date)
+  """
+  categorySuggested: Boolean!
   date: DateTime!
 
   """in: money into the account; out: a purchase"""
@@ -4662,10 +4792,17 @@ type ScreenshotLine {
   """"En proceso": shown by the bank, not applied yet"""
   inProcess: Boolean!
   matchedTransaction: ScreenshotLineMatch
+
+  """The name the user gave it, else the bank's text"""
   merchant: String
 
   """The movement's notes once saved"""
   notes: String
+
+  """
+  The bank's text as read, when the user gave it another name (the movement keeps both)
+  """
+  originalMerchant: String
 
   """
   After saving: why the movement couldn't be linked to its payment (needsReceiver: a personal loan's payment with another amount, link it from the movement; failed). The movement is saved
@@ -4756,6 +4893,20 @@ input SetAccountBalanceInput {
   Default: "Balance update"
   """
   description: String
+}
+
+input SetCardPeriodDatesInput {
+  accountId: ID!
+
+  """Its new last day to pay (YYYY-MM-DD)"""
+  paymentDueDate: String!
+
+  """The period's cut-off now (YYYY-MM-DD)"""
+  period: String!
+  scope: CardPeriodScope!
+
+  """Its new cut-off (YYYY-MM-DD)"""
+  statementDate: String!
 }
 
 """
@@ -5614,6 +5765,17 @@ input UpdateCardInstallmentInput {
   shiftFollowing: Boolean
 }
 
+input UpdateCatalogCategoryInput {
+  icon: String
+  nameEn: String!
+  nameEs: String!
+
+  """
+  The main category it goes under, of the same kind; null: a main category
+  """
+  parentId: String
+}
+
 input UpdateCategoryInput {
   color: String
 
@@ -5849,6 +6011,10 @@ input UpdateScreenshotLineInput {
   false leaves it out; true creates it (even when it looks already registered)
   """
   include: Boolean
+
+  """
+  The user's name for it (the bank's text is kept apart); "" brings the bank's back
+  """
   merchant: String
 
   """The movement's notes; "" or null clears them"""

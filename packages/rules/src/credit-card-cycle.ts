@@ -16,9 +16,34 @@ export type DayKey = string;
 /** The `YYYY-MM-DD` of a date-only value (midnight UTC). */
 export const dayKey = (date: Date): DayKey => date.toISOString().slice(0, 10);
 
+/** A calendar month, `YYYY-MM`. */
+export type MonthKey = string;
+
+/**
+ * A period with dates of its own. `month` is the period's place in the
+ * card's sequence (the month its cut-off normally falls in); the dates may
+ * fall in the month before or after.
+ */
+export interface PeriodDates {
+  month: MonthKey;
+  statementDate: DayKey;
+  paymentDueDate: DayKey;
+}
+
+/** The days the card had for the periods before `untilMonth`. */
+export interface PastTerms {
+  untilMonth: MonthKey;
+  statementDay: number;
+  paymentDueDay: number;
+}
+
 export interface CardTerms {
   statementDay: number;
   paymentDueDay: number;
+  /** Periods whose dates the user changed. */
+  periods?: readonly PeriodDates[];
+  /** Earlier days of the card, when they changed from some period on. */
+  past?: readonly PastTerms[];
 }
 
 export interface CycleDates {
@@ -28,6 +53,8 @@ export interface CycleDates {
   statementDate: DayKey;
   /** Last day to pay what was owed at the cut-off without interest. */
   paymentDueDate: DayKey;
+  /** The user set this period's dates: they win over the statement's. */
+  ownDates?: boolean;
 }
 
 export type CycleStatus = 'open' | 'due' | 'paid' | 'unpaid';
@@ -119,8 +146,88 @@ const parts = (day: DayKey) => {
   return { year: y, month: m };
 };
 
+const monthIndex = (day: DayKey | MonthKey) => {
+  const { year, month } = parts(day);
+  return year * 12 + month - 1;
+};
+
+const dayInMonthAt = (index: number, day: number): DayKey =>
+  dayOfMonth(Math.floor(index / 12), (index % 12) + 1, day);
+
+export const monthKeyAt = (index: number): MonthKey =>
+  `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
+
+export const monthIndexOf = monthIndex;
+
+/** The card's days in force for the period of that month. */
+export function daysOfMonthPeriod(
+  month: number,
+  terms: CardTerms,
+): { statementDay: number; paymentDueDay: number } {
+  const past = [...(terms.past ?? [])].sort((a, b) =>
+    a.untilMonth.localeCompare(b.untilMonth),
+  );
+  return past.find((p) => month < monthIndex(p.untilMonth)) ?? terms;
+}
+
+/** The first `dueDay` after the cut-off. */
+function firstDueAfter(cut: DayKey, dueDay: number): DayKey {
+  const { year, month } = parts(cut);
+  const same = dayOfMonth(year, month, dueDay);
+  return same > cut ? same : dayOfMonth(year, month + 1, dueDay);
+}
+
+/** The dates of a month's period from the card's days alone. */
+export function normalPeriodDates(
+  month: number,
+  terms: CardTerms,
+): Omit<PeriodDates, 'month'> {
+  const days = daysOfMonthPeriod(month, terms);
+  const statementDate = dayInMonthAt(month, days.statementDay);
+  return {
+    statementDate,
+    paymentDueDate: firstDueAfter(statementDate, days.paymentDueDay),
+  };
+}
+
+export interface PlacedPeriod extends PeriodDates {
+  own: boolean;
+}
+
+/** Months on each side a period's own dates can reach. */
+const REACH = 3;
+
+/**
+ * The card's periods around a day, oldest first, cut-offs always rising: a
+ * period that would close on or before the one before it is left out (a
+ * cut-off moved to January 5 takes the place of January's own).
+ */
+export function periodsAround(day: DayKey, terms: CardTerms): PlacedPeriod[] {
+  const center = monthIndex(day);
+  const own = new Map((terms.periods ?? []).map((p) => [p.month, p]));
+  const out: PlacedPeriod[] = [];
+  for (let m = center - REACH; m <= center + REACH; m++) {
+    const month = monthKeyAt(m);
+    const set = own.get(month);
+    const placed = set
+      ? { ...set, own: true }
+      : { month, ...normalPeriodDates(m, terms), own: false };
+    const last = out[out.length - 1];
+    if (!last || placed.statementDate > last.statementDate) out.push(placed);
+  }
+  return out;
+}
+
+/** Whether every period comes from the same two days. */
+const regular = (terms: CardTerms) =>
+  !terms.periods?.length && !terms.past?.length;
+
 /** The cut-off of the cycle that contains `day`. */
 export function statementOn(day: DayKey, terms: CardTerms): DayKey {
+  if (!regular(terms)) {
+    return periodsAround(day, terms).find((p) => p.statementDate >= day)!
+      .statementDate;
+  }
   const { year, month } = parts(day);
   const cut = dayOfMonth(year, month, terms.statementDay);
   return day <= cut ? cut : dayOfMonth(year, month + 1, terms.statementDay);
@@ -131,17 +238,35 @@ export function previousStatement(
   statementDate: DayKey,
   terms: CardTerms,
 ): DayKey {
+  if (!regular(terms)) {
+    return periodsAround(statementDate, terms)
+      .filter((p) => p.statementDate < statementDate)
+      .at(-1)!.statementDate;
+  }
   const { year, month } = parts(statementDate);
   return dayOfMonth(year, month - 1, terms.statementDay);
 }
 
-/** The first `paymentDueDay` after the cut-off. */
+/** When the cut-off's payment is due: the first `paymentDueDay` after it, or the period's own date. */
 export function dueDateAfter(statementDate: DayKey, terms: CardTerms): DayKey {
-  const { year, month } = parts(statementDate);
-  const same = dayOfMonth(year, month, terms.paymentDueDay);
-  return same > statementDate
-    ? same
-    : dayOfMonth(year, month + 1, terms.paymentDueDay);
+  if (!regular(terms)) {
+    const placed = periodsAround(statementDate, terms).find(
+      (p) => p.statementDate === statementDate,
+    );
+    if (placed) return placed.paymentDueDate;
+  }
+  return firstDueAfter(
+    statementDate,
+    daysOfMonthPeriod(monthIndex(statementDate), terms).paymentDueDay,
+  );
+}
+
+/** The next payment due date on or after `day`. */
+export function nextDueOn(day: DayKey, terms: CardTerms): DayKey {
+  return periodsAround(day, terms)
+    .map((p) => p.paymentDueDate)
+    .filter((due) => due >= day)
+    .sort()[0]!;
 }
 
 /**
@@ -157,10 +282,14 @@ export function cutoffFor(day: DayKey, terms: CardTerms): DayKey {
 }
 
 export function cycleOf(statementDate: DayKey, terms: CardTerms): CycleDates {
+  const ownDates = terms.periods?.some(
+    (p) => p.statementDate === statementDate,
+  );
   return {
     periodStart: addDays(previousStatement(statementDate, terms), 1),
     statementDate,
     paymentDueDate: dueDateAfter(statementDate, terms),
+    ...(ownDates && { ownDates }),
   };
 }
 
@@ -244,11 +373,13 @@ export function cycleFigures(
   },
 ): CycleFigures {
   const fromStatement = Boolean(statement);
-  const cycle: CycleDates = {
-    periodStart: statement?.periodStart ?? dates.periodStart,
-    statementDate: dates.statementDate,
-    paymentDueDate: statement?.paymentDueDate ?? dates.paymentDueDate,
-  };
+  const cycle: CycleDates = dates.ownDates
+    ? dates
+    : {
+        periodStart: statement?.periodStart ?? dates.periodStart,
+        statementDate: dates.statementDate,
+        paymentDueDate: statement?.paymentDueDate ?? dates.paymentDueDate,
+      };
   const computedOwed = Math.max(
     0,
     -balanceAt(cycle.statementDate, currentBalance, movements),

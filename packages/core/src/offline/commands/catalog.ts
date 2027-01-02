@@ -128,6 +128,7 @@ async function assertNameAvailable(ctx: LocalContext, reader: Reader, name: stri
   const taken = [...index.values()].some(
     (c) =>
       c.id !== excludeId &&
+      !c.retired &&
       (c.originalName.toLowerCase() === wanted ||
         translations.some((t) => t.categoryId === c.id && String(t.name).toLowerCase() === wanted)),
   );

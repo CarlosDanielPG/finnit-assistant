@@ -21,6 +21,7 @@ import {
   cardInstallmentPrefill,
   initialCardInstallmentChoice,
   linkCardInstallment,
+  searchInstallmentPlans,
   toCardInstallmentLinkView,
   unlinkCardInstallment,
   type ApiCardInstallmentLinkOptions,
@@ -328,6 +329,17 @@ describe('linking an expense to a card purchase in installments', () => {
         ['Mensualidad 1 de 6', '$1,000.00 · cobrada sin movimiento', false],
       ],
     );
+  });
+
+  it('searches purchases and installments by loose words', () => {
+    const { plans } = toCardInstallmentLinkView(options, 'MXN', es);
+    const search = (query: string) =>
+      searchInstallmentPlans(plans, query).map((p) => p.rows.length);
+    assert.deepEqual(search(''), [2]);
+    assert.deepEqual(search('pantalla'), [2]);
+    assert.deepEqual(search('pantalla dic'), [1]);
+    assert.deepEqual(search('mensualidad 1'), [2]);
+    assert.deepEqual(search('pantalla ene'), []);
   });
 
   it('says what it is linked to, and the purchase when it is the purchase', () => {

@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
+import { ENTRY_NAMES_QUERY } from '../new-entry/entry-names';
 import { SUGGEST_ENTRY_FIELDS_QUERY } from '../new-entry/entry-suggestion';
 import { SUGGEST_CATEGORY_QUERY } from '../new-entry/graphql';
 import { pullChanges, type SyncTransport } from './engine';
@@ -144,5 +145,30 @@ describe('offline suggestEntryFields', () => {
     const store = await seeded([...rows, row('MerchantRule', { id: 'r1', userId: USER, pattern: 'SPOTIFY', categoryId: 'streaming', hits: 1, updatedAt: day('2026-11-01') })]);
     const result = await executeLocal(SUGGEST_CATEGORY_QUERY, { input: { merchantName: 'Spotify' } }, context(store), LOCAL_ROOTS);
     assert.equal((result.data!.suggestCategoryForMerchant as { id: string }).id, 'streaming');
+  });
+});
+
+describe('offline entryNames', () => {
+  it("offers the user's own names, never a private movement's", async () => {
+    const alias = (id: string, displayName: string, extra: Record<string, unknown> = {}) =>
+      row('MerchantAlias', { id, userId: USER, displayName, pattern: 'x', matchType: 'contains', active: true, isPrivate: false, isProtected: false, priority: 0, createdAt: day('2026-01-01'), ...extra });
+    const store = await seeded([
+      account('card'),
+      alias('amazon', 'Amazon'),
+      alias('secret', 'Regalo', { isPrivate: true }),
+      movement('t1', 'Tacos'),
+      movement('t2', 'TACOS', { txnDate: day('2026-11-01') }),
+      movement('t3', 'AMZN MX 12', { source: 'imported', aliasId: 'amazon' }),
+      movement('t4', 'UBER *TRIP', { source: 'imported' }),
+      movement('t5', 'Joyería', { aliasId: 'secret' }),
+      movement('t6', 'Hotel', { isPrivate: true }),
+      movement('t7', 'Nómina', { type: 'income' }),
+      movement('t8', 'Viejo', { txnDate: day('2025-01-01') }),
+    ]);
+    assert.equal(operationCoverage(ENTRY_NAMES_QUERY).local, true);
+    const names = async (type: string) =>
+      (await executeLocal(ENTRY_NAMES_QUERY, { type }, context(store), LOCAL_ROOTS)).data?.entryNames;
+    assert.deepEqual(await names('expense'), ['Tacos', 'Amazon']);
+    assert.deepEqual(await names('income'), ['Nómina']);
   });
 });

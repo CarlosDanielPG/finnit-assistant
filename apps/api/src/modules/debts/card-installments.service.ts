@@ -25,6 +25,7 @@ import {
   CardInstallmentLinkPlan,
 } from './dto/card-installment-link.dto';
 import { DebtsService } from './debts.service';
+import { CARD_TERMS_SELECT, cardTermsOf } from '../credit-cards/card-terms';
 import { syncDebtStatus } from './debt-ledger';
 import { namesMatch } from './loan-links';
 import {
@@ -58,7 +59,7 @@ const PLAN_SELECT = {
   cardBalanceFrom: true,
   linkedAccount: {
     select: {
-      creditCardTerms: { select: { statementDay: true, paymentDueDay: true } },
+      creditCardTerms: { select: CARD_TERMS_SELECT },
     },
   },
   recurringExpense: {
@@ -335,14 +336,12 @@ export class CardInstallmentsService implements OnApplicationBootstrap {
         principal: true,
         linkedAccount: {
           select: {
-            creditCardTerms: {
-              select: { statementDay: true, paymentDueDay: true },
-            },
+            creditCardTerms: { select: CARD_TERMS_SELECT },
           },
         },
       },
     });
-    const terms = debt.linkedAccount?.creditCardTerms ?? null;
+    const terms = cardTermsOf(debt.linkedAccount?.creditCardTerms);
 
     await this.prisma.$transaction(async (tx) => {
       await ensureCardSchedule(tx, debtId);

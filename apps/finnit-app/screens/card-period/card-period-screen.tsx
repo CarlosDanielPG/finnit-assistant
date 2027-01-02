@@ -20,6 +20,7 @@ import {
   type CardPeriodResult,
 } from '@finnit/core/accounts/card-period';
 import { CARD_PERIOD_TABS, type CardPeriodTab } from '@finnit/core/accounts/card-period-tabs';
+import { periodDatesTarget } from '@finnit/core/accounts/card-period-dates';
 import { ACCOUNTS_QUERY, type AccountsResult } from '@finnit/core/accounts/request';
 import { todayKey } from '@finnit/core/finance/dates';
 import { requestErrorMessage } from '@finnit/core/graphql/request';
@@ -28,6 +29,7 @@ import { TwView } from '@finnit/ui-native/lib/tw';
 import { Segmented } from '@finnit/ui-native/components/ui/segmented';
 
 import { CardPeriodSummary } from '@/components/accounts/card-period-summary';
+import { PeriodDatesSheet } from '@/components/accounts/period-dates-sheet';
 import { Screen } from '@/components/shell/screen';
 import { useGql } from '@/lib/graphql/runner';
 import { useLocalizer } from '@/lib/i18n/i18n-provider';
@@ -61,13 +63,18 @@ export function CardPeriodScreen() {
   const l = useLocalizer();
   const gql = useGql();
   const router = useRouter();
-  const [accounts] = useQuery<AccountsResult>({ query: ACCOUNTS_QUERY });
+  const [accounts, reloadAccounts] = useQuery<AccountsResult>({ query: ACCOUNTS_QUERY });
   const account = accounts.data?.accounts.edges.find((e) => e.node.id === accountId)?.node;
   const terms = account?.creditCardTerms ?? null;
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
   const [error, setError] = React.useState<unknown>(null);
   const [version, setVersion] = React.useState(0);
-  useOnTransactionsChanged(() => setVersion((n) => n + 1));
+  const [changingDates, setChangingDates] = React.useState(false);
+  useOnTransactionsChanged(() => {
+    setVersion((n) => n + 1);
+    // The card's days may have changed ("Cambiar fechas").
+    reloadAccounts({ requestPolicy: 'network-only' });
+  });
 
   const load = React.useCallback(async (): Promise<Loaded> => {
     const { creditCardPeriod: period } = await gql<CardPeriodResult>(CARD_PERIOD_QUERY, { accountId, statementDate });
@@ -102,6 +109,7 @@ export function CardPeriodScreen() {
   );
   // "Ocultar montos": the summary, the tabs' totals and rows masked.
   const period = useMaskedView(built, maskCardPeriodView);
+  const datesTarget = built ? periodDatesTarget(built, accountId, terms) : null;
   const view = useMaskedView(loaded?.view, maskCardPeriodMovements);
 
   return (
@@ -114,7 +122,7 @@ export function CardPeriodScreen() {
       onRefresh={() => load().then(show, setError)}
       sticky={
         <TwView className="gap-3">
-          {period ? <CardPeriodSummary period={period} compact payLabel={tp('payThis')} /> : null}
+          {period ? <CardPeriodSummary period={period} compact payLabel={tp('payThis')} onChangeDates={datesTarget ? () => setChangingDates(true) : undefined} /> : null}
           <Segmented
             accessibilityLabel={t('tabs.movements')}
             options={CARD_PERIOD_TABS.map((value) => ({ value, label: t(`tabs.${value}`) }))}
@@ -138,6 +146,17 @@ export function CardPeriodScreen() {
         ) : (
           <InstallmentsTab period={period} />
         )
+      ) : null}
+      {changingDates && datesTarget ? (
+        <PeriodDatesSheet
+          target={datesTarget}
+          onClose={() => setChangingDates(false)}
+          // The route is keyed by the cut-off.
+          onSaved={(next) => {
+            setChangingDates(false);
+            router.setParams({ statementDate: next });
+          }}
+        />
       ) : null}
     </Screen>
   );

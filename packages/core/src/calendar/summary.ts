@@ -3,8 +3,9 @@
  * recurring payments of the next months, the active expenses and the credit
  * cards. Pure: shared by the web and the mobile app.
  */
+import { nextDueOn } from '@finnit/rules/credit-card-cycle';
+
 import {
-  addDays,
   dayKeyOf,
   endOfDayIso,
   firstDayOf,
@@ -15,13 +16,12 @@ import {
   shortMonthLabel,
   startOfDayIso,
   type DayKey,
-  type MonthRef,
 } from '../finance/dates';
 import type { Locale } from '../i18n/locales';
 import { MASKED_AMOUNT } from '../finance/mask';
 import { formatMoney, roundCents } from '../finance/money';
 import type { RecurringKind } from '../finance/types';
-import { accountLabel, dayInMonth } from '../finance/accounts';
+import { accountLabel } from '../finance/accounts';
 import type { Localizer } from '../i18n/translator';
 import { EXPENSES_PAGE } from '../recurring/request';
 import type { RecurringData } from '../recurring/view';
@@ -105,19 +105,6 @@ export interface CalendarSummary {
   };
 }
 
-/** The next time `dueDay` comes on or after `today`. */
-export function nextDueDay(dueDay: number, today: DayKey): DayKey {
-  const month = monthOf(today);
-  const thisMonth = dayKeyIn(month, dueDay);
-  return thisMonth >= today
-    ? thisMonth
-    : dayKeyIn(shiftMonth(month, 1), dueDay);
-}
-
-function dayKeyIn(month: MonthRef, day: number): DayKey {
-  return addDays(firstDayOf(month), dayInMonth(month, day) - 1);
-}
-
 /** Bars from totals by key, largest first, against the largest. */
 export function bars(
   entries: Map<string, { label: string; value: number; count: number }>,
@@ -184,7 +171,7 @@ export function buildCalendarSummary(
     )
       continue;
     const row = sums.get(
-      formatMonthParam(monthOf(nextDueDay(terms.paymentDueDay, today))),
+      formatMonthParam(monthOf(nextDueOn(today, terms))),
     );
     if (!row) continue;
     row.cards += owed;

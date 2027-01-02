@@ -1,4 +1,11 @@
+import {
+  nextDueOn,
+  statementOn,
+  type CardTerms,
+} from '@finnit/rules/credit-card-cycle';
+
 import { maskLabelsDeep } from '../finance/mask-deep';
+import type { ApiCreditUsage } from './credit-usage';
 import { accountSync, type AccountSync, type SyncConnection } from './sync';
 import type { CardVariant } from '../ui/bank-card';
 
@@ -7,7 +14,6 @@ import {
   accountDesign,
   accountLabel,
   creditOwed,
-  nextMonthlyDay,
 } from '../finance/accounts';
 import {
   dayKeyOf,
@@ -89,11 +95,20 @@ export interface AccountSummary {
   /** Credit cards only. */
   credit: {
     owed: number;
+    /**
+     * Credit used: what is owed plus the installments not billed yet that
+     * aren't in it (`withCreditUsage`).
+     */
+    used: number;
     limit: number | null;
     available: string | null;
+    /** `available` is the bank's own figure, not limit − used. */
+    availableFromBank: boolean;
   } | null;
   statementDay: number | null;
   paymentDueDay: number | null;
+  /** Its days with the periods whose dates changed: its real dates. */
+  cardTerms: CardTerms | null;
   interestRateAnnual: number | null;
   /** Starting point of the edit dialog. */
   edit: AccountEditValues;
@@ -205,12 +220,16 @@ export function buildAccounts(
       // The limit the user typed wins over the bank's (as their digits do).
       const ownLimit = account.metadata?.creditLimit ?? null;
       const limit = ownLimit ?? bank?.creditLimit ?? null;
+      const bankAvailable =
+        ownLimit === null ? (bank?.availableCredit ?? null) : null;
       const available =
-        (ownLimit === null ? bank?.availableCredit : null) ??
+        bankAvailable ??
         (limit !== null ? roundCents(Math.max(0, limit - owed)) : null);
       credit = {
         owed,
+        used: owed,
         limit: limit && limit > 0 ? limit : null,
+        availableFromBank: bankAvailable !== null,
         available:
           available !== null
             ? formatMoney(available, account.currency, locale)
@@ -248,6 +267,7 @@ export function buildAccounts(
       credit,
       statementDay: terms?.statementDay ?? null,
       paymentDueDay: terms?.paymentDueDay ?? null,
+      cardTerms: terms,
       interestRateAnnual: terms?.interestRateAnnual ?? null,
       edit: {
         type: account.type,
@@ -270,6 +290,48 @@ export function buildAccounts(
       },
     };
   });
+}
+
+/**
+ * A card with its real credit used: the bank sets aside the whole price of a
+ * purchase in installments, but one billed month by month only owes what was
+ * billed, so its installments still to come (`outside`) are added, and taken
+ * from the available credit (unless the bank gave that figure itself).
+ * Without the split (still loading, another account) it stays as it is.
+ */
+export function withCreditUsage(
+  account: AccountSummary,
+  usage: Pick<ApiCreditUsage, 'outside'> | null | undefined,
+  { locale }: Pick<Localizer, 'locale'>,
+): AccountSummary {
+  const credit = account.credit;
+  if (!credit || !usage || usage.outside <= 0) return account;
+  const used = roundCents(credit.owed + usage.outside);
+  return {
+    ...account,
+    credit: {
+      ...credit,
+      used,
+      available:
+        credit.limit !== null && !credit.availableFromBank
+          ? formatMoney(
+              roundCents(Math.max(0, credit.limit - used)),
+              account.currency,
+              locale,
+            )
+          : credit.available,
+    },
+  };
+}
+
+/** Share of the limit in use (0–100); null for other accounts or without a limit. */
+export function creditUsedPercent(account: AccountSummary): number | null {
+  const credit = account.credit;
+  if (!credit || credit.limit === null) return null;
+  return Math.min(
+    100,
+    Math.max(0, Math.round((credit.used / credit.limit) * 100)),
+  );
 }
 
 /** The account in ?account=… (or the legacy ?card=…), or the first one. */
@@ -415,8 +477,8 @@ export function buildAccountDetail(
   const limit = card.credit?.limit ?? null;
   const paymentDay = statement?.paymentDueDate
     ? dayKeyOf(statement.paymentDueDate)
-    : card.paymentDueDay
-      ? nextMonthlyDay(today, card.paymentDueDay)
+    : card.cardTerms
+      ? nextDueOn(today, card.cardTerms)
       : null;
 
   return {
@@ -424,12 +486,9 @@ export function buildAccountDetail(
     recent,
     historyHref: `/history?account=${encodeURIComponent(card.id)}`,
     limit: limit !== null ? money(limit) : null,
-    usedPercent:
-      limit !== null
-        ? Math.min(100, Math.max(0, Math.round((card.amount / limit) * 100)))
-        : null,
-    statementDate: card.statementDay
-      ? dateFact(nextMonthlyDay(today, card.statementDay), today, locale)
+    usedPercent: creditUsedPercent(card),
+    statementDate: card.cardTerms
+      ? dateFact(statementOn(today, card.cardTerms), today, locale)
       : null,
     paymentDate: paymentDay ? dateFact(paymentDay, today, locale) : null,
     projection: {

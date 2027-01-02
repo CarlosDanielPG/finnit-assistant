@@ -17,6 +17,7 @@ import {
   type LineDraft,
   type ScreenshotRow,
 } from '@finnit/core/screenshots/view';
+import { NOTES_MAX } from '@finnit/core/transaction-detail/form';
 import { TwView } from '@finnit/ui-native/lib/tw';
 import { Button } from '@finnit/ui-native/components/ui/button';
 import { DatePicker } from '@finnit/ui-native/components/ui/date-picker';
@@ -29,6 +30,8 @@ import { Switch } from '@finnit/ui-native/components/ui/switch';
 import { Text } from '@finnit/ui-native/components/ui/text';
 import { Textarea } from '@finnit/ui-native/components/ui/textarea';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
+import { SuggestedHint } from '@/components/new-entry/entry-form/fields/suggested-hint';
 import { useLocale } from '@/lib/i18n/i18n-provider';
 import { CHECK_CLASS } from './check-class';
 import { LinePaysField } from './line-pays-field';
@@ -69,11 +72,7 @@ export function LineEditor({
   const categoryItems = React.useMemo(
     () => [
       { value: '', label: t('review.categoryPlaceholder') },
-      ...categoryOptions(categories, draft.direction === 'in' ? 'income' : 'expense', locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      ...toCategoryItems(categoryOptions(categories, draft.direction === 'in' ? 'income' : 'expense', locale), categories),
     ],
     [categories, draft.direction, locale, t],
   );
@@ -108,7 +107,7 @@ export function LineEditor({
         <Input
           label={t('review.merchant')}
           value={draft.merchant}
-          maxLength={120}
+          maxLength={80}
           autoCorrect={false}
           onChangeText={(merchant) => set({ merchant })}
           error={errors.merchant && t(`review.errors.${errors.merchant}`)}
@@ -140,17 +139,22 @@ export function LineEditor({
           value={draft.direction}
           onValueChange={(direction) => set({ direction })}
         />
-        <Select
-          label={t('review.category')}
-          options={categoryItems}
-          value={draft.categoryId}
-          onValueChange={(categoryId) => set({ categoryId })}
-          placeholder={t('review.categoryPlaceholder')}
-          searchable
-          searchPlaceholder={tf('categorySearch')}
-          emptyLabel={tf('categoryEmpty')}
-          closeLabel={tc('close')}
-        />
+        <TwView className="gap-1">
+          <Select
+            label={t('review.category')}
+            options={categoryItems}
+            value={draft.categoryId}
+            onValueChange={(categoryId) => set({ categoryId })}
+            placeholder={t('review.categoryPlaceholder')}
+            searchable
+            searchPlaceholder={tf('categorySearch')}
+            emptyLabel={tf('categoryEmpty')}
+            closeLabel={tc('close')}
+          />
+          {line.categorySuggested && draft.categoryId === line.categoryId ? (
+            <SuggestedHint label={t('review.categorySuggestedHint')} />
+          ) : null}
+        </TwView>
         <TwView className="flex-row items-center gap-3">
           <TwView className="flex-1 gap-0.5">
             <Text weight="medium" className="text-sm">
@@ -169,7 +173,7 @@ export function LineEditor({
           placeholder={tf('notePlaceholder')}
           value={draft.notes}
           onChangeText={(notes) => set({ notes })}
-          maxLength={1000}
+          maxLength={NOTES_MAX}
         />
         {draft.direction === 'out' && payOptions.length > 0 ? (
           <LinePaysField

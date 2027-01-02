@@ -82,7 +82,8 @@
       "adminAi": "Inteligencia artificial",
       "adminBanks": "Bancos",
       "adminSupport": "Soporte",
-      "payments": "Pagos"
+      "payments": "Pagos",
+      "adminCategories": "Categorías"
     },
     "short": {
       "dashboard": "Inicio",
@@ -133,7 +134,8 @@
     "adminSupport": "Solicitudes de soporte",
     "adminFeatures": "Funciones",
     "advisor": "Asesor",
-    "payments": "Pagos"
+    "payments": "Pagos",
+    "adminCategories": "Categorías"
   },
   "newEntry": {
     "title": "Nuevo movimiento",
@@ -194,7 +196,9 @@
       "transferDescription": "Descripción (opcional)",
       "transferDescriptionPlaceholder": "Ej. Ahorro del mes",
       "available": "Disponible: {amount}",
-      "owed": "Debes: {amount}"
+      "owed": "Debes: {amount}",
+      "usedNames": "Nombres que ya usaste",
+      "usedNameHint": "Escribe este nombre"
     },
     "calculator": {
       "open": "Abrir la calculadora",
@@ -301,7 +305,9 @@
       "locked": "Viene del pago que estás registrando.",
       "paidWithoutExpense": "Marcado sin gasto",
       "loan": "Préstamo",
-      "loanNote": "Se registra como pago del préstamo: el comercio será el del préstamo."
+      "loanNote": "Se registra como pago del préstamo: el comercio será el del préstamo.",
+      "search": "Buscar pago: «netflix dic»",
+      "noResults": "Ningún pago coincide."
     },
     "paymentSuggested": "Parece el pago de {payment}",
     "paymentSuggestedUndo": "No es este pago",
@@ -691,7 +697,45 @@
       "installmentsInCycle": "Mensualidades de este corte",
       "installmentBalance": "Saldo a meses",
       "planRow": "{name} · {number} de {total}",
-      "planLeft": "Quedan {amount}"
+      "planLeft": "Quedan {amount}",
+      "dates": {
+        "change": "Cambiar fechas",
+        "own": "Fechas propias",
+        "title": "Cambiar fechas del periodo",
+        "description": "Para cuando el banco corta o cobra otro día. El periodo siguiente empieza el día después del nuevo corte.",
+        "cut": "Corte",
+        "due": "Fecha límite de pago",
+        "scope": "Aplicar a",
+        "scopes": {
+          "period": "Solo este periodo",
+          "following": "Este y los siguientes"
+        },
+        "scopeHints": {
+          "period": "Los demás periodos siguen con los días de la tarjeta.",
+          "following": "Estos días serán los de la tarjeta desde este periodo. Los anteriores no cambian y los siguientes pierden sus fechas propias."
+        },
+        "save": "Guardar fechas",
+        "saving": "Guardando…",
+        "saved": "Fechas del periodo guardadas",
+        "failed": "No se pudieron cambiar las fechas",
+        "reset": "Volver a las fechas normales",
+        "resetDone": "El periodo volvió a las fechas de la tarjeta",
+        "errors": {
+          "required": "Elige el corte y la fecha límite de pago.",
+          "dueBeforeCut": "La fecha límite de pago debe ser después del corte.",
+          "beforePrevious": "El corte se encima con el periodo anterior o con su fecha de pago.",
+          "afterNext": "El corte se encima con el periodo siguiente.",
+          "dueAfterNext": "La fecha límite de pago debe ser antes del corte siguiente.",
+          "followingMonth": "Para cambiar también los siguientes, el corte debe caer en el mes del periodo o en el siguiente."
+        },
+        "offer": {
+          "title": "Este estado trae otras fechas",
+          "text": "Tu estado de cuenta corta el {cut} y se paga el {due}; en Finnit este periodo corta el {currentCut} y se paga el {currentDue}.",
+          "change": "Cambiar fechas",
+          "keep": "Dejar las del periodo",
+          "kept": "El periodo conserva sus fechas"
+        }
+      }
     }
   },
   "accounts": {
@@ -1008,6 +1052,14 @@
         "credit": "Tarjetas de crédito",
         "debit": "Cuentas de débito"
       }
+    },
+    "payment": {
+      "title": "Por pagar",
+      "before": "Antes del {date} · {relative}",
+      "overdue": "Venció el {date}",
+      "minimum": "Pago mínimo: {amount}",
+      "none": "Nada por pagar todavía. El siguiente corte es el {date} y llevas {amount}.",
+      "uploadStatement": "Subir estado de cuenta"
     },
     "creditUsage": {
       "title": "Cómo se usa tu crédito",
@@ -2453,7 +2505,7 @@
       "expense": {
         "title": "Ligar un gasto existente",
         "description": "Elige el gasto con el que hiciste el pago del {date} de {amount}.",
-        "search": "Buscar por descripción",
+        "search": "Buscar por nombre, fecha o monto",
         "searchLabel": "Buscar gastos por descripción",
         "matchesHint": "Gastos cercanos en monto y fecha; primero los que mencionan el préstamo.",
         "searchHint": "Gastos del último año que coinciden, de cualquier monto.",
@@ -2477,7 +2529,9 @@
         "confirm": "Desligar",
         "saving": "Desligando…",
         "done": "Gasto desligado"
-      }
+      },
+      "paymentSearch": "Buscar pago: «didi dic»",
+      "noPaymentResults": "Ningún pago coincide."
     },
     "newKinds": {
       "institutional": "Banco o financiera",
@@ -3531,7 +3585,11 @@
       "forbidden": "No tienes permiso para hacer esto.",
       "conflict": "Ya existe.",
       "invalid": "Revisa los datos e intenta de nuevo.",
-      "generic": "Ocurrió un error. Intenta de nuevo."
+      "generic": "Ocurrió un error. Intenta de nuevo.",
+      "categoryExists": "Ya hay una categoría del catálogo con ese nombre (puede estar retirada).",
+      "categoryRequired": "Finnit necesita esta categoría: no se puede retirar.",
+      "categoryHasChildren": "Tiene subcategorías (del catálogo o de algún usuario), así que no puede ser subcategoría.",
+      "categoryParentRetired": "Esa categoría principal está retirada."
     },
     "waitlist": {
       "summary": "{count, plural, =0 {Nadie se ha unido todavía.} one {# persona en la lista de espera.} other {# personas en la lista de espera.}}",
@@ -3590,6 +3648,44 @@
       "offNotice": "Los usuarios ven un aviso en Bancos conectados mientras esté apagada.",
       "lastChange": "Último cambio: {date} por {name}",
       "lastChangeNoName": "Último cambio: {date}"
+    },
+    "catalog": {
+      "description": "El catálogo que comparten todos los usuarios de este entorno. Cada cambio les llega a todos: en la web al momento y en la app al sincronizar. Las categorías propias de cada usuario no aparecen aquí.",
+      "create": "Nueva categoría",
+      "showRetired": "Mostrar retiradas",
+      "retired": "Retirada",
+      "required": "Necesaria",
+      "requiredHint": "Finnit guarda aquí movimientos por su cuenta: puedes editarla, pero no retirarla.",
+      "movements": "{count, plural, =0 {Sin movimientos} one {# movimiento} other {# movimientos}}",
+      "empty": "No hay categorías.",
+      "actions": {
+        "menu": "Acciones de {name}",
+        "edit": "Editar",
+        "up": "Subir",
+        "down": "Bajar",
+        "retire": "Retirar",
+        "restore": "Restaurar"
+      },
+      "retireDialog": {
+        "title": "¿Retirar «{name}»?",
+        "description": "Nadie podrá elegirla y dejará de sugerirse. Lo que ya la usa ({count, plural, =0 {ningún movimiento} one {# movimiento} other {# movimientos}}) la conserva, también los presupuestos, las reglas y los pagos recurrentes. Puedes restaurarla después.",
+        "withChildren": "Nadie podrá elegirla, ni a sus subcategorías, y dejarán de sugerirse. Lo que ya las usa ({count, plural, =0 {ningún movimiento} one {# movimiento} other {# movimientos}}) las conserva, también los presupuestos, las reglas y los pagos recurrentes. Puedes restaurarlas después."
+      },
+      "form": {
+        "createTitle": "Nueva categoría del catálogo",
+        "editTitle": "Editar categoría del catálogo",
+        "description": "La verán todos los usuarios, cada uno en su idioma.",
+        "nameEs": "Nombre en español",
+        "nameEn": "Nombre en inglés",
+        "kindFixed": "El tipo no cambia después de crearla."
+      },
+      "toasts": {
+        "created": "Categoría creada para todos",
+        "saved": "Categoría guardada",
+        "retired": "Categoría retirada",
+        "restored": "Categoría restaurada",
+        "failed": "No se pudo cambiar la categoría"
+      }
     }
   },
   "ui": {
@@ -4142,7 +4238,7 @@
       "search": "Buscar gasto recurrente",
       "suggestedTitle": "Sugeridos",
       "othersTitle": "Otros gastos recurrentes",
-      "noResults": "Ningún gasto recurrente se llama así."
+      "noResults": "Ningún gasto recurrente coincide."
     },
     "unlinkRecurring": {
       "action": "Desligar del gasto recurrente",
@@ -4170,7 +4266,9 @@
       "done": "Ligado a {name}",
       "unlinked": "Desligado de {name}",
       "movedPurchase": "Pasó a meses en {name}: cuentan sus mensualidades, no esta compra.",
-      "unnamed": "Compra"
+      "unnamed": "Compra",
+      "search": "Buscar compra",
+      "noResults": "Ninguna compra coincide."
     },
     "linkCardInstallment": {
       "action": "Ligar a compra a meses",
@@ -4193,7 +4291,9 @@
       "linkedInstallment": "Es la mensualidad {number} de {total} de {name}.",
       "unlink": "Desligar",
       "done": "Ligado a {name}",
-      "unlinked": "Desligado de {name}"
+      "unlinked": "Desligado de {name}",
+      "search": "Buscar compra o mensualidad",
+      "noResults": "Ninguna compra coincide."
     },
     "cancel": {
       "action": "Marcar como cancelado",
@@ -4795,6 +4895,9 @@
       "inProcessHint": "El banco todavía no lo aplica. Cuenta en tu saldo y se marca hasta que llegue aplicado.",
       "category": "Categoría",
       "categoryPlaceholder": "Sin categoría",
+      "bankName": "En el banco: {name}",
+      "categorySuggested": "Sugerida",
+      "categorySuggestedHint": "Sugerida por lo que sabemos de este movimiento. Si la cambias, se queda la tuya.",
       "noName": "Sin nombre",
       "errors": {
         "amountRequired": "Escribe el monto",
@@ -6029,6 +6132,8 @@
       "accountDeleted": "Cuenta eliminada · {name}",
       "cardTerms": "Corte y pago · {name}",
       "cardTermsRemoved": "Corte y pago quitados · {name}",
+      "cardPeriodDates": "Fechas del periodo · {name}",
+      "cardPeriodDatesReset": "Fechas normales del periodo · {name}",
       "newCategory": "Categoría nueva · {name}",
       "categoryEdited": "Categoría · {name}",
       "categoryDeleted": "Categoría eliminada · {name}",

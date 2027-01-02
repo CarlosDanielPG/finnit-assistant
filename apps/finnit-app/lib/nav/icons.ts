@@ -15,6 +15,7 @@ import {
   PiggyBank,
   SlidersHorizontal,
   Sparkles,
+  Tags,
   Target,
   ToggleRight,
   UserCheck,
@@ -43,6 +44,7 @@ export const NAV_ITEM_ICONS: Record<NavItemKey, LucideIcon> = {
   adminBanks: RefreshCw,
   adminSupport: LifeBuoy,
   adminFeatures: ToggleRight,
+  adminCategories: Tags,
 };
 
 export const NAV_GROUP_ICONS: Partial<Record<NavSectionKey, LucideIcon>> = {

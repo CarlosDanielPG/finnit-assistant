@@ -387,6 +387,24 @@ describe('ReceiptsService', () => {
       expect(storage.delete).not.toHaveBeenCalled();
     });
 
+    it('keeps the lines of a long note', async () => {
+      transactions.create.mockResolvedValue({} as never);
+      const note = `Cena\n- 2 pizzas\n- ${'x'.repeat(600)}`;
+
+      await service.confirm(receiptId, userId, {
+        ...input,
+        description: ` ${note}\n`,
+      });
+
+      expect(transactions.create.mock.calls[0][1].description).toBe(note);
+      await expect(
+        service.confirm(receiptId, userId, {
+          ...input,
+          description: 'x'.repeat(1001),
+        }),
+      ).rejects.toThrow('longer than 1000');
+    });
+
     it('attaches the photo to an existing movement instead', async () => {
       prisma.transaction.findFirst.mockResolvedValue({
         id: txnId,

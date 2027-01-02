@@ -10,6 +10,7 @@ import {
   Wallet,
 } from 'lucide-react';
 
+import type { CardPaymentView } from '@finnit/core/accounts/card-pay';
 import type { CreditUsageView } from '@finnit/core/accounts/credit-usage';
 import type { AccountDetail, DateFact } from '@finnit/core/accounts/view';
 import { AccountFacts } from './account-facts';
@@ -23,13 +24,17 @@ import { AccountStat } from './account-stat';
 export function AccountStats({
   detail,
   usage = null,
+  payment = null,
 }: {
   detail: AccountDetail;
   /** With purchases in installments: credit used includes what they still bill. */
   usage?: CreditUsageView | null;
+  /** A credit card's payment: how much and by when. */
+  payment?: CardPaymentView | null;
 }) {
   const t = useTranslations('accounts.detail');
   const tu = useTranslations('accounts.creditUsage');
+  const tp = useTranslations('accounts.payment');
   const { account, projection } = detail;
   const credit = account.credit;
 
@@ -80,6 +85,15 @@ export function AccountStats({
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-3">
+      {payment ? (
+        <AccountStat
+          icon={Wallet}
+          label={tp('title')}
+          value={payment.amount}
+          tone={payment.state === 'overdue' ? 'expense' : 'default'}
+          hint={[payment.when, payment.minimum].filter(Boolean).join(' · ')}
+        />
+      ) : null}
       <AccountStat
         icon={Gauge}
         label={t('limit')}

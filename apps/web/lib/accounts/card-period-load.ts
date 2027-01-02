@@ -23,6 +23,7 @@ import {
 } from '@finnit/core/accounts/request';
 import { accountLabel } from '@finnit/core/finance/accounts';
 import { fullDate, todayKey } from '@finnit/core/finance/dates';
+import type { ApiAccount } from '@finnit/core/finance/types';
 
 /** One credit card cycle's page, ready to render. */
 export interface CardPeriodData {
@@ -31,6 +32,8 @@ export interface CardPeriodData {
   /** Back to the card's "Periodos" with this cycle picked. */
   backHref: string;
   period: CardPeriodView;
+  /** The card's days and changed dates, for "Cambiar fechas". */
+  terms: ApiAccount['creditCardTerms'];
   movements: CardPeriodMovementsView;
   /** "7 de diciembre de 2026": its cut-off and due date, for the notes. */
   statementDate: string;
@@ -80,6 +83,7 @@ export async function loadCardPeriod(
       tab: 'movements',
     })}&period=${statementDate}`,
     period: toCardPeriodView(period, today, l),
+    terms: account.creditCardTerms,
     movements: buildCardPeriodMovements(data, { accountId, window, today }, l),
     statementDate: fullDate(window.statementDate, l.locale),
     paymentDueDate: fullDate(window.paymentDueDate, l.locale),

@@ -1,13 +1,15 @@
+import { matchesWords } from '../text/word-search';
+
 import type { GqlRunner } from '../graphql/request';
 import type { Localizer } from '../i18n/translator';
 import {
   dayKeyOf,
+  fullDate,
   monthLabel,
   parseMonthParam,
   shortDate,
 } from '../finance/dates';
 import { formatMoney } from '../finance/money';
-import { normalizeSearch } from '../text/option-search';
 
 /**
  * "Ligar a gasto recurrente" from an expense's detail: every recurring
@@ -62,9 +64,11 @@ export const LINK_RECURRING_MUTATION = `mutation LinkRecurringPayment($transacti
 
 export interface RecurringLinkRow {
   id: string;
+  /** The month `detail` is of: the chosen one, or the one searched for. */
+  month: string;
   /** "Netflix" */
   name: string;
-  /** Its payment of the chosen month: "Vence el 15 oct · $142.33". */
+  /** Its payment of that month: "Vence el 15 oct · $142.33". */
   detail: string;
   /** Already paid with another movement that month. */
   disabled: boolean;
@@ -90,7 +94,8 @@ const SLOT_KEYS = {
 /**
  * The dialog for a month and a search: in the expense's own month (and
  * without a search) the suggested ones first; the rest by name. A search
- * looks through every recurring expense.
+ * looks through every recurring expense by loose words, its payments' dates
+ * included: "netflix dic" finds December's payment whatever the month.
  */
 export function toRecurringLinkView(
   options: ApiRecurringLinkOptions,
@@ -99,26 +104,35 @@ export function toRecurringLinkView(
   currency: string,
   { locale, t }: Localizer,
 ): RecurringLinkView {
-  const needle = normalizeSearch(query.trim());
-  const ownMonth = month === options.month && !needle;
-  const rows: RecurringLinkRow[] = options.expenses
-    .filter((e) => !needle || normalizeSearch(e.name).includes(needle))
-    .map((e) => {
-      const slot = e.slots.find((s) => s.month === month);
-      const detail = slot
-        ? t(SLOT_KEYS[slot.status], {
-            date: shortDate(dayKeyOf(slot.dueDate), locale),
-            amount: formatMoney(slot.expectedAmount, currency, locale),
-          })
-        : formatMoney(e.amount, currency, locale);
-      return {
+  const ownMonth = month === options.month && !query.trim();
+  const rows = options.expenses.flatMap((e): RecurringLinkRow[] => {
+    const chosen = e.slots.find((s) => s.month === month);
+    const found = (slot: typeof chosen) =>
+      matchesWords(
+        query,
+        e.name,
+        slot && fullDate(dayKeyOf(slot.dueDate), locale),
+        formatMoney(slot?.expectedAmount ?? e.amount, currency, locale),
+      );
+    const slot = found(chosen) ? chosen : e.slots.find(found);
+    if (!slot && !found(undefined)) return [];
+    const detail = slot
+      ? t(SLOT_KEYS[slot.status], {
+          date: shortDate(dayKeyOf(slot.dueDate), locale),
+          amount: formatMoney(slot.expectedAmount, currency, locale),
+        })
+      : formatMoney(e.amount, currency, locale);
+    return [
+      {
         id: e.id,
+        month: slot?.month ?? month,
         name: e.name,
         detail,
         disabled: slot?.status === 'linked',
         suggested: ownMonth && e.fits,
-      };
-    });
+      },
+    ];
+  });
   return {
     months: options.months.map((m) => ({
       value: m,

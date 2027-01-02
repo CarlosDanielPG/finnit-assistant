@@ -41,6 +41,7 @@ describe('ScreenshotsService.confirm', () => {
         review: [],
         index: 0,
         notes: 'Plan familiar',
+        name: 'Tele',
         pays: { id: 'occ-netflix', suggested: true },
       },
     }),
@@ -117,6 +118,18 @@ describe('ScreenshotsService.confirm', () => {
       null,
       null,
       null,
+    ]);
+    // The user's name goes apart from the bank's text.
+    const options = materializer.materialize.mock.calls[0][2];
+    expect(materialized.map((l) => l.merchant)).toEqual([
+      'NETFLIX.COM',
+      'PRESTAMO TIA',
+      'OXXO',
+    ]);
+    expect(materialized.map((l) => options.aliasName?.(l))).toEqual([
+      'Tele',
+      undefined,
+      undefined,
     ]);
     expect(prisma.transaction.update).toHaveBeenCalledTimes(1);
     expect(prisma.transaction.update).toHaveBeenCalledWith({

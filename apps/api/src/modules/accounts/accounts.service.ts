@@ -38,6 +38,16 @@ import {
   type DayMovements,
 } from './balance-history';
 
+/** An account with its card's terms and the dates changed in them. */
+const ACCOUNT_INCLUDE = {
+  creditCardTerms: {
+    include: {
+      periods: { orderBy: { month: 'asc' } },
+      past: { orderBy: { untilMonth: 'asc' } },
+    },
+  },
+} satisfies Prisma.AccountInclude;
+
 /** A local day ('YYYY-MM-DD') as the date-only value Prisma stores. */
 const dateOf = (day: DayKey) => new Date(`${day}T00:00:00.000Z`);
 import {
@@ -46,6 +56,7 @@ import {
   TransactionSource,
 } from '@finnit/database';
 import { Prisma } from '@finnit/database';
+import { cardTermsOf } from '../credit-cards/card-terms';
 import { Account } from '../../common/types/models/account.model';
 import {
   AccountDesignInput,
@@ -158,7 +169,7 @@ export class AccountsService {
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       ...page.query,
-      include: { creditCardTerms: true },
+      include: ACCOUNT_INCLUDE,
     });
 
     const totalCount = await this.prisma.account.count({ where });
@@ -171,9 +182,7 @@ export class AccountsService {
   async findById(id: string, userId: string): Promise<Account> {
     const account = await this.prisma.account.findFirst({
       where: { id, userId },
-      include: {
-        creditCardTerms: true,
-      },
+      include: ACCOUNT_INCLUDE,
     });
 
     if (!account) {
@@ -644,7 +653,7 @@ export class AccountsService {
 
   private mapAccountWithCreditCardTerms(
     account: Prisma.AccountGetPayload<{
-      include: { creditCardTerms: true };
+      include: typeof ACCOUNT_INCLUDE;
     }>,
   ): Account {
     return {
@@ -675,6 +684,7 @@ export class AccountsService {
             minPaymentRule: account.creditCardTerms.minPaymentRule || undefined,
             gracePeriodDays:
               account.creditCardTerms.gracePeriodDays ?? undefined,
+            ...changedDates(account.creditCardTerms),
             updatedAt: account.creditCardTerms.updatedAt,
           }
         : undefined,
@@ -700,6 +710,12 @@ function validateMetadataInput(input: AccountMetadataInput): void {
       throw new ValidationError('secondaryColor must be a #RRGGBB hex color');
     }
   }
+}
+
+/** The dates of a card's periods the user changed, and its earlier days. */
+function changedDates(row: Parameters<typeof cardTermsOf>[0]) {
+  const { periods, past } = cardTermsOf(row)!;
+  return { periods: [...periods!], past: [...past!] };
 }
 
 function validateCreditCardTerms(input: CreditCardTermsInput): void {

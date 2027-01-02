@@ -27,7 +27,7 @@ export function ChargeDestinationFields({
 }: ChargeSectionProps & { accounts: ApiAccount[] }) {
   const tf = useTranslations('debts.charge');
   const { t } = useLocalizer();
-  const accountItems = React.useMemo(() => accountOptions(loanAccounts(accounts)).map(({ value, label }) => ({ value, label })), [accounts]);
+  const accountItems = React.useMemo(() => accountOptions(loanAccounts(accounts)), [accounts]);
 
   return (
     <>

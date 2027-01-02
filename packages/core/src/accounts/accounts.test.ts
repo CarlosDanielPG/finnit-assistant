@@ -194,8 +194,10 @@ describe('buildAccounts', () => {
     );
     assert.deepEqual(accounts[0]!.credit, {
       owed: 12450,
+      used: 12450,
       limit: 20000,
       available: '$7,550.00',
+      availableFromBank: true,
     });
     assert.equal(pickAccount(accounts, 'deb')?.id, 'deb');
     assert.equal(pickAccount(accounts, 'nope')?.id, 'tdc');

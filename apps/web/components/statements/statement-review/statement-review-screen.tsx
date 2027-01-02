@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl';
 
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { useStatementPolling } from '@/hooks/use-statement-polling';
+import { statementOfferView } from '@finnit/core/accounts/card-period-dates';
 import { todayKey } from '@finnit/core/finance/dates';
 import { useLocalizer } from '@/lib/i18n/client';
 import { categoryOptions } from '@finnit/core/new-entry/options';
@@ -19,6 +20,7 @@ import {
 import { LinkTransactionDialog } from '../link-transaction-dialog';
 import { ReprocessControl } from '../reprocess-control';
 import { StatementCheckCard } from '../statement-check-card';
+import { StatementDatesOfferCard } from '../statement-dates-offer-card';
 import { StatementFactsCard } from '../statement-facts-card';
 import { StatementHeader } from './components/statement-header';
 import { StatementLines } from './components/statement-lines';
@@ -67,6 +69,10 @@ export function StatementReviewScreen({ data }: { data: StatementReviewData }) {
     () => toStatementDetailView(statement, accounts, categories, todayKey(), l),
     [statement, accounts, categories, l],
   );
+  const datesOffer = React.useMemo(
+    () => statementOfferView(statement, accounts.get(statement.accountId), l),
+    [statement, accounts, l],
+  );
   const working =
     statement.status === 'uploaded' || statement.status === 'processing';
 
@@ -94,6 +100,7 @@ export function StatementReviewScreen({ data }: { data: StatementReviewData }) {
       {!working && view.status !== 'failed' ? (
         <div className="grid gap-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @3xl:items-start">
           <div className="flex flex-col gap-5">
+            {datesOffer ? <StatementDatesOfferCard offer={datesOffer} /> : null}
             <StatementCheckCard check={view.check} />
             <StatementFactsCard facts={view.facts} />
           </div>

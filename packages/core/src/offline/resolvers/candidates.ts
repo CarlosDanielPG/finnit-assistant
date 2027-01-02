@@ -12,6 +12,7 @@ import {
   VARIABLE_AMOUNT_TOLERANCE,
 } from '@finnit/rules/loan-links';
 import { movementKey } from '@finnit/rules/payment-matching';
+import { movementMatches } from '@finnit/rules/word-search';
 
 import { dayKeyOf } from '../../finance/dates';
 import { readerOf, type Reader, type Row } from '../draft';
@@ -27,11 +28,6 @@ const MAX_SEARCH = 40;
 
 const textOf = (row: Row) => String(row.merchantName || row.description || '');
 const localDay = (value: unknown) => new Date(`${dayKeyOf(String(value))}T00:00:00.000Z`);
-const fold = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
 
 async function candidates(
   reader: Reader,
@@ -71,14 +67,14 @@ async function candidates(
   const dueDate = new Date(String(occurrence.dueDate));
   const expected = num(occurrence.expectedAmount);
   const tolerance = expense.isVariableAmount ? VARIABLE_AMOUNT_TOLERANCE : FIXED_AMOUNT_TOLERANCE;
-  const text = search?.trim() ? fold(search.trim()) : null;
+  const text = search?.trim() || null;
   const today = localDay(ctx.now.toISOString());
   const open = movements.filter((m) => {
     if (taken.has(m.id) || m.isPending || m.cancelledAt) return false;
     const day = localDay(m.txnDate);
     if (text) {
       if (day.getTime() < today.getTime() - SEARCH_DAYS * DAY_MS) return false;
-      return [m.merchantName, m.description].some((t) => t && fold(String(t)).includes(text));
+      return movementMatches(text, { texts: [m.merchantName as string | null, m.description as string | null], day, amount: num(m.amount) });
     }
     const amount = num(m.amount);
     return (

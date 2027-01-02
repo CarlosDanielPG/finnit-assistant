@@ -1,23 +1,18 @@
 import * as React from 'react';
-import { FlatList } from 'react-native';
-import { Check, ChevronDown, Search } from 'lucide-react-native';
+import { useWindowDimensions } from 'react-native';
+import { ChevronDown, Search } from 'lucide-react-native';
 
 import { normalizeSearch } from '@finnit/core/text/option-search';
+import { selectRowOffsets, selectRows } from '@finnit/core/ui/select-rows';
 
 import { cn } from '../../lib/utils';
-import { TwPressable, TwView } from '../../lib/tw';
+import { TwPressable } from '../../lib/tw';
 import { Field, fieldBoxClass } from './field';
 import { Icon } from './icon';
 import { Input } from './input';
+import { SelectList, type SelectOption } from './select-list';
 import { Sheet } from './sheet';
 import { Text } from './text';
-
-interface SelectOption<T extends string> {
-  value: T;
-  label: string;
-  /** A second line (e.g. the bank). */
-  hint?: string;
-}
 
 interface SelectProps<T extends string> {
   options: SelectOption<T>[];
@@ -42,7 +37,10 @@ interface SelectProps<T extends string> {
 
 /**
  * The web's Select (and Combobox with `searchable`/`onCreate`): a field
- * that opens a sheet with the options.
+ * that opens a sheet with the options, at the chosen one. Options take a
+ * `group` (its heading), `keywords` and an `icon`; the search is the web's
+ * (`rankOptions`). With a search box, or with more options than fit, the
+ * sheet has a fixed height, so it doesn't jump while the results change.
  */
 function Select<T extends string>({
   options,
@@ -65,9 +63,11 @@ function Select<T extends string>({
   const [query, setQuery] = React.useState('');
   const selected = options.find((o) => o.value === value);
   const needle = normalizeSearch(query);
-  const shown = needle
-    ? options.filter((o) => normalizeSearch(`${o.label} ${o.hint ?? ''}`).includes(needle))
-    : options;
+  const { height: windowHeight, fontScale } = useWindowDimensions();
+  const fill = React.useMemo(
+    () => Boolean(searchable) || selectRowOffsets(selectRows(options, ''), fontScale).at(-1)! > windowHeight * 0.65,
+    [searchable, options, fontScale, windowHeight],
+  );
   const canCreate = Boolean(onCreate && query.trim() && !options.some((o) => normalizeSearch(o.label) === needle));
 
   const close = () => {
@@ -94,7 +94,7 @@ function Select<T extends string>({
         </Text>
         <Icon icon={ChevronDown} size={18} color="--on-surface-variant" />
       </TwPressable>
-      <Sheet open={open} onOpenChange={(next) => (next ? setOpen(true) : close())} title={title ?? label} closeLabel={closeLabel}>
+      <Sheet open={open} onOpenChange={(next) => (next ? setOpen(true) : close())} title={title ?? label} closeLabel={closeLabel} fixedHeight={fill}>
         {searchable ? (
           <Input
             icon={Search}
@@ -105,15 +105,19 @@ function Select<T extends string>({
             className="mb-2"
           />
         ) : null}
-        <FlatList
-          data={shown}
-          keyExtractor={(o) => o.value}
-          keyboardShouldPersistTaps="handled"
-          style={{ maxHeight: 420 }}
-          ListEmptyComponent={
-            canCreate ? undefined : <Text className="py-6 text-center text-sm text-on-surface-variant">{emptyLabel}</Text>
-          }
-          ListFooterComponent={
+        <SelectList
+          // The search's results are another list: leaving it goes back to the chosen option.
+          key={needle ? 'results' : 'all'}
+          options={options}
+          value={value}
+          query={query}
+          fill={fill}
+          emptyLabel={emptyLabel}
+          onSelect={(chosen) => {
+            onValueChange(chosen);
+            close();
+          }}
+          footer={
             canCreate ? (
               <TwPressable
                 accessibilityRole="button"
@@ -129,28 +133,6 @@ function Select<T extends string>({
               </TwPressable>
             ) : undefined
           }
-          renderItem={({ item }) => {
-            const active = item.value === value;
-            return (
-              <TwPressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => {
-                  onValueChange(item.value);
-                  close();
-                }}
-                className={cn('min-h-12 flex-row items-center gap-3 rounded-chip px-3 active:bg-accent', active && 'bg-primary-15')}
-              >
-                <TwView className="min-w-0 flex-1 py-2">
-                  <Text weight={active ? 'medium' : 'regular'} className="text-base">
-                    {item.label}
-                  </Text>
-                  {item.hint ? <Text className="text-xs text-on-surface-variant">{item.hint}</Text> : null}
-                </TwView>
-                {active ? <Icon icon={Check} size={18} color="--brand-ink" /> : null}
-              </TwPressable>
-            );
-          }}
         />
       </Sheet>
     </Field>

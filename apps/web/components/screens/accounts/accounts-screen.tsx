@@ -220,6 +220,7 @@ export function AccountsScreen({
             detail={detail}
             timeline={timeline}
             creditUsage={data.creditUsage}
+            payment={data.payment}
             focused={focused}
             cardHref={accountsHref({
               account: selected.id,

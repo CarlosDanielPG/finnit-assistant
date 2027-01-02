@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { creditOwed, nextMonthlyDay, summarizeBalances } from './accounts';
+import { creditOwed, summarizeBalances } from './accounts';
 import { spendingByCategory } from './breakdown';
 import {
   categoryIconKey,
@@ -409,14 +409,6 @@ describe('accounts', () => {
     assert.equal(usd?.currency, 'USD');
     assert.equal(creditOwed({ balanceCurrent: 300 }), 0);
   });
-
-  it('finds the next cut-off day, clamped to short months', () => {
-    assert.equal(nextMonthlyDay('2026-10-14', 20), '2026-10-20');
-    assert.equal(nextMonthlyDay('2026-10-14', 14), '2026-10-14');
-    assert.equal(nextMonthlyDay('2026-10-14', 5), '2026-11-05');
-    assert.equal(nextMonthlyDay('2027-01-31', 31), '2027-01-31');
-    assert.equal(nextMonthlyDay('2027-02-01', 31), '2027-02-28');
-  });
 });
 
 describe('payments', () => {
@@ -499,5 +491,34 @@ describe('spendingByCategory', () => {
         ['Mascotas', 100, 10],
       ],
     );
+  });
+});
+
+describe('a movement with only a note of several lines', () => {
+  it('is titled by its first line', () => {
+    const row = (description: string, merchantName: string | null = null) =>
+      toTransactionRow(
+        {
+          id: 'n',
+          type: 'expense',
+          amount: 80,
+          currency: 'MXN',
+          txnDate: '2026-10-12T12:00:00.000Z',
+          description,
+          merchantName,
+          displayName: merchantName ?? description,
+          isPrivate: false,
+          isPending: false,
+          source: 'manual',
+          accountId: 'a',
+          account: null,
+          category: null,
+        } as unknown as ApiTransaction,
+        CATEGORIES,
+        es,
+      ).title;
+    assert.equal(row('Mercado\n- fruta\n- pan'), 'Mercado');
+    assert.equal(row('Mercado\n- fruta', 'Don Pepe'), 'Don Pepe');
+    assert.equal(row('x'.repeat(1000)).length, 121);
   });
 });

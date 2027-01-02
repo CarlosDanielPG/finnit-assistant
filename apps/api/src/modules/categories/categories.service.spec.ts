@@ -19,6 +19,8 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   color: null,
   sortOrder: null,
   excludeFromTotals: false,
+  retiredAt: null,
+  catalogEditedAt: null,
   createdAt: new Date('2026-10-13'),
   children: [],
   translations: [
@@ -43,6 +45,7 @@ describe('CategoriesService', () => {
     prisma.$transaction.mockImplementation(((fn: (tx: unknown) => unknown) =>
       fn(prisma)) as never);
     prisma.categoryHidden.findMany.mockResolvedValue([]);
+    prisma.category.findMany.mockResolvedValue([]);
     service = new CategoriesService(prisma, translation);
   });
 

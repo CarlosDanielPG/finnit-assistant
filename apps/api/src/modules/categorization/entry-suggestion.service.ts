@@ -1,5 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { OccurrenceStatus, TransactionType } from '@finnit/database';
+import {
+  OccurrenceStatus,
+  TransactionSource,
+  TransactionType,
+} from '@finnit/database';
+import { ENTRY_NAME_DAYS, usedEntryNames } from '@finnit/rules/entry-names';
 import {
   ENTRY_ACCOUNT_DAYS,
   ENTRY_PAYMENT_WINDOW_DAYS,
@@ -31,6 +36,8 @@ import { categoryForName, longestWord } from './entry-category';
 const MAX_NAME_LENGTH = 120;
 /** Past movements read when looking for a merchant's usual account. */
 const ACCOUNT_SAMPLE_LIMIT = 500;
+/** Past movements read for the names already used, newest first. */
+const NAME_SAMPLE_LIMIT = 5000;
 /** AI calls per user per minute (one per pause in typing). */
 export const AI_CALLS_PER_MINUTE = 12;
 const MINUTE_MS = 60_000;
@@ -60,6 +67,56 @@ export class EntrySuggestionService {
     private readonly categorization: CategorizationService,
     private readonly recurring: RecurringExpensesService,
   ) {}
+
+  /** The names the user already gave to movements of that type (see `usedEntryNames`). */
+  async names(userId: string, type: TransactionType): Promise<string[]> {
+    if (type !== TransactionType.expense && type !== TransactionType.income) {
+      throw new ValidationError('Only expenses and income have names to offer');
+    }
+    const movements = await this.prisma.transaction.findMany({
+      where: {
+        userId,
+        type,
+        cancelledAt: null,
+        isPrivate: false,
+        txnDate: { gte: addDays(localToday(), -ENTRY_NAME_DAYS) },
+        AND: [
+          {
+            OR: [
+              { aliasId: null },
+              { alias: { is: { isPrivate: false, isProtected: false } } },
+            ],
+          },
+          // A bank's text nobody renamed isn't a name the user gave.
+          {
+            OR: [
+              { source: TransactionSource.manual },
+              { aliasName: { not: null } },
+              { aliasId: { not: null } },
+            ],
+          },
+        ],
+      },
+      select: {
+        merchantName: true,
+        aliasName: true,
+        source: true,
+        txnDate: true,
+        alias: { select: { displayName: true } },
+      },
+      orderBy: { txnDate: 'desc' },
+      take: NAME_SAMPLE_LIMIT,
+    });
+    return usedEntryNames(
+      movements.map((m) => ({
+        aliasName: m.aliasName,
+        aliasDisplayName: m.alias?.displayName ?? null,
+        merchantName: m.merchantName,
+        manual: m.source === TransactionSource.manual,
+        date: m.txnDate.toISOString(),
+      })),
+    );
+  }
 
   async suggest(
     userId: string,

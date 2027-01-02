@@ -5,7 +5,6 @@ import { testLocalizer } from '@finnit/core/i18n/testing';
 import type { ApiAccount } from '@finnit/core/finance/types';
 import {
   buildCalendarSummary,
-  nextDueDay,
   summaryVariables,
 } from '@finnit/core/calendar/summary';
 import {
@@ -121,12 +120,6 @@ describe('calendar summary', () => {
     const v = summaryVariables(TODAY);
     assert.equal(v.from.slice(0, 10), '2026-10-01');
     assert.match(v.to, /^2026-03-31|^2027-03-31|^2027-04-01/);
-  });
-
-  it('finds a card due day this month or the next', () => {
-    assert.equal(nextDueDay(20, TODAY), '2026-10-20');
-    assert.equal(nextDueDay(5, TODAY), '2026-11-05');
-    assert.equal(nextDueDay(31, '2026-02-10'), '2026-02-28');
   });
 
   const summary = buildCalendarSummary(data, TODAY, es);

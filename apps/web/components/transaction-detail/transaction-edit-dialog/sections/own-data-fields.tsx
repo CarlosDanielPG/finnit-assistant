@@ -75,11 +75,11 @@ export function OwnDataFields({
         />
       ) : null}
       {rules.description ? (
-        <Input
+        <Textarea
           label={tf('description')}
           value={form.description}
           maxLength={DESCRIPTION_MAX}
-          autoComplete="off"
+          rows={2}
           placeholder={tf('descriptionPlaceholder')}
           onChange={(e) => update({ description: e.target.value })}
         />

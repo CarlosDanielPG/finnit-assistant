@@ -53,8 +53,8 @@ export interface CategoryReferences {
 }
 
 /**
- * Categories: the global catalog (default-categories.ts; read-only, the
- * user can hide entries) plus the user's own, which they create, rename,
+ * Categories: the global catalog (default-categories.ts and the admins'
+ * changes, CatalogAdminService; read-only here, the user can hide entries) plus the user's own, which they create, rename,
  * restyle and delete. Two levels at most: a subcategory's parent is a root,
  * and it shares its parent's kind (spending or income).
  */
@@ -139,13 +139,25 @@ export class CategoriesService {
     return categories.map((category) => this.mapCategory(category, hidden));
   }
 
-  /** Ids of the categories the user hid. */
+  /**
+   * Ids of the categories the user's pickers leave out: the ones they hid
+   * and the ones an admin retired from the catalog.
+   */
   async hiddenIds(userId: string): Promise<Set<string>> {
-    const rows = await this.prisma.categoryHidden.findMany({
-      where: { userId },
-      select: { categoryId: true },
-    });
-    return new Set(rows.map((row) => row.categoryId));
+    const [hidden, retired] = await Promise.all([
+      this.prisma.categoryHidden.findMany({
+        where: { userId },
+        select: { categoryId: true },
+      }),
+      this.prisma.category.findMany({
+        where: { userId: null, retiredAt: { not: null } },
+        select: { id: true },
+      }),
+    ]);
+    return new Set([
+      ...hidden.map((row) => row.categoryId),
+      ...retired.map((row) => row.id),
+    ]);
   }
 
   /**
@@ -669,7 +681,8 @@ export class CategoriesService {
 
   /**
    * Names are unique among the categories the user sees: their own and the
-   * catalog's, in any language.
+   * catalog's, in any language. A retired one doesn't count: they don't
+   * see it.
    */
   private async assertNameAvailable(
     userId: string,
@@ -682,6 +695,7 @@ export class CategoriesService {
         ...visibleCategoryWhere(userId),
         ...(excludeId && { id: { not: excludeId } }),
         AND: [
+          { retiredAt: null },
           {
             OR: wanted.flatMap((name) => [
               { name: { equals: name, mode: 'insensitive' as const } },
@@ -727,6 +741,7 @@ export class CategoriesService {
       icon: category.icon,
       color: category.color,
       sortOrder: category.sortOrder || undefined,
+      retired: category.retiredAt != null,
       createdAt: category.createdAt,
       ...(hidden && { hidden: hidden.has(category.id) }),
       translations: category.translations

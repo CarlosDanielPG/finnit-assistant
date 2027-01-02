@@ -20,7 +20,7 @@ import {
 import { TwView } from '@finnit/ui-native/lib/tw';
 import { DatePicker } from '@finnit/ui-native/components/ui/date-picker';
 import { Icon } from '@finnit/ui-native/components/ui/icon';
-import { Input } from '@finnit/ui-native/components/ui/input';
+import { Textarea } from '@finnit/ui-native/components/ui/textarea';
 import { Select } from '@finnit/ui-native/components/ui/select';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
@@ -29,6 +29,7 @@ import {
   legCandidatesArgs,
   type TransferLegCandidates,
 } from '@finnit/core/transfers/legs';
+import { NOTES_MAX } from '@finnit/core/transaction-detail/form';
 
 import { useGql } from '@/lib/graphql/runner';
 import { useLocale } from '@/lib/i18n/i18n-provider';
@@ -76,8 +77,7 @@ export function TransferForm({
   const maskMoney = useMaskMoney();
   const today = todayKey();
   const sources = React.useMemo(
-    () =>
-      transferSources(accounts).map(({ value, label }) => ({ value, label })),
+    () => transferSources(accounts),
     [accounts],
   );
   const targets = React.useMemo(
@@ -85,7 +85,7 @@ export function TransferForm({
       (onlyCards ? cardPaymentTargets : transferTargets)(
         accounts,
         draft.fromAccountId,
-      ).map(({ value, label }) => ({ value, label })),
+      ),
     [accounts, draft.fromAccountId, onlyCards],
   );
   const from = accounts.find((a) => a.id === draft.fromAccountId);
@@ -150,6 +150,7 @@ export function TransferForm({
             });
           }}
           placeholder={t('fields.fromPlaceholder')}
+          searchable={sources.length > 6}
           searchPlaceholder={t('fields.accountSearch')}
           emptyLabel={t('fields.accountEmpty')}
           error={
@@ -172,6 +173,7 @@ export function TransferForm({
           value={draft.toAccountId ?? null}
           onValueChange={(toAccountId) => set({ toAccountId })}
           placeholder={t('fields.toPlaceholder')}
+          searchable={targets.length > 6}
           searchPlaceholder={t('fields.accountSearch')}
           emptyLabel={t('fields.toEmpty')}
           error={errors.toAccountId && t(`validation.${errors.toAccountId}`)}
@@ -213,14 +215,12 @@ export function TransferForm({
           {t('cardPaymentLate', { date: shortDate(cardDueDate, locale) })}
         </Text>
       ) : null}
-      <Input
+      <Textarea
         label={t('fields.transferDescription')}
         placeholder={t('fields.transferDescriptionPlaceholder')}
         value={draft.description}
         onChangeText={(description) => set({ description })}
-        maxLength={120}
-        returnKeyType="done"
-        submitBehavior="blurAndSubmit"
+        maxLength={NOTES_MAX}
       />
       {legs && from && legs.from.length > 0 ? (
         <LegField

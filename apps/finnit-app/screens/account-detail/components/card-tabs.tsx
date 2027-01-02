@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useTranslations } from 'use-intl';
 
+import type { CardPaymentView } from '@finnit/core/accounts/card-pay';
 import type { CreditUsageView } from '@finnit/core/accounts/credit-usage';
 import type { AccountDetail, AccountSummary } from '@finnit/core/accounts/view';
 import { CARD_TABS, type CardTab } from '@finnit/core/recurring/tabs';
@@ -8,6 +9,7 @@ import { TwView } from '@finnit/ui-native/lib/tw';
 import { Segmented } from '@finnit/ui-native/components/ui/segmented';
 
 import { AccountStats } from '@/components/accounts/account-stats';
+import { CardPaymentStat } from '@/components/accounts/card-payment-stat';
 import { CardPeriodSpending } from '@/components/accounts/card-period-spending';
 import { CardPeriods } from '@/components/accounts/card-periods';
 import { CardPlansTab } from '@/components/accounts/card-plans-tab';
@@ -24,11 +26,14 @@ export function CardTabs({
   card,
   detail,
   usage,
+  payment,
   tab,
 }: {
   card: AccountSummary;
   detail: AccountDetail;
   usage: CreditUsageView | null;
+  /** How much to pay and by when; null without its cut-off and payment days. */
+  payment: CardPaymentView | null;
   tab: CardTab;
 }) {
   const t = useTranslations('accounts');
@@ -52,14 +57,15 @@ export function CardTabs({
     >
       {tab === 'summary' ? (
         <>
+          {payment && !card.archived ? <CardPaymentStat payment={payment} /> : null}
           <AccountStats detail={detail} usage={usage} />
           {usage ? <CreditUsageCard usage={usage} /> : null}
-          {hidden ? null : <CardPeriodSpending key={`${card.id}:${card.amount}`} accountId={card.id} />}
+          {hidden ? null : <CardPeriodSpending key={`${card.id}:${card.amount}:${JSON.stringify(card.cardTerms)}`} accountId={card.id} />}
           {card.archived ? null : <InTotalSwitch key={String(card.includedInTotal)} accountId={card.id} included={card.includedInTotal} />}
         </>
       ) : tab === 'movements' ? (
         <CardPeriods
-          key={`${card.id}:${card.amount}:${card.statementDay}:${card.paymentDueDay}`}
+          key={`${card.id}:${card.amount}:${JSON.stringify(card.cardTerms)}`}
           accountId={card.id}
           terms={{
             statementDay: card.statementDay,

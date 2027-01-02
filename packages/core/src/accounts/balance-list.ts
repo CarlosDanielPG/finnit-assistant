@@ -3,13 +3,15 @@
  * credit card, what it owes), without opening each one. Grouped like the
  * stack: credit cards, then debit accounts, then savings and cash.
  */
+import { nextDueOn } from '@finnit/rules/credit-card-cycle';
+
 import { maskLabelsDeep } from '../finance/mask-deep';
-import { nextMonthlyDay } from '../finance/accounts';
 import { shortDate, type DayKey } from '../finance/dates';
 import { formatMoney } from '../finance/money';
 import type { Localizer } from '../i18n/translator';
 import {
   ACCOUNT_GROUPS,
+  creditUsedPercent,
   type AccountGroupKey,
   type AccountSummary,
 } from './view';
@@ -67,10 +69,7 @@ export function buildAccountBalanceList(
         : account.amount < 0
           ? 'expense'
           : 'default',
-      usedPercent:
-        credit && limit
-          ? Math.min(100, Math.max(0, Math.round((credit.owed / limit) * 100)))
-          : null,
+      usedPercent: creditUsedPercent(account),
       creditLine:
         credit?.available && limit
           ? t('accounts.balanceList.creditLine', {
@@ -79,12 +78,9 @@ export function buildAccountBalanceList(
             })
           : null,
       nextPayment:
-        credit && account.paymentDueDay
+        credit && account.cardTerms
           ? t('accounts.balanceList.nextPayment', {
-              date: shortDate(
-                nextMonthlyDay(today, account.paymentDueDay),
-                locale,
-              ),
+              date: shortDate(nextDueOn(today, account.cardTerms), locale),
             })
           : null,
       archived: account.archived,

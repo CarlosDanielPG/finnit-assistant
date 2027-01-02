@@ -10,6 +10,11 @@ export const LIVE_STATUSES: OpStatus[] = ['pending', 'inflight', 'applied', 'con
  */
 export const CASCADES: Record<Entity, { entity: Entity; field: string }[]> = {
   Account: [{ entity: 'CreditCardTerms', field: 'accountId' }],
+  // Keyed by its account: the same id.
+  CreditCardTerms: [
+    { entity: 'CardPeriodDates', field: 'accountId' },
+    { entity: 'CardPastTerms', field: 'accountId' },
+  ],
   Category: [
     { entity: 'CategoryTranslation', field: 'categoryId' },
     { entity: 'CategoryHidden', field: 'categoryId' },

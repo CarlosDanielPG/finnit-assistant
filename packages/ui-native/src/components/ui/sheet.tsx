@@ -1,5 +1,6 @@
-import type * as React from 'react';
-import { Modal, Pressable, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import * as React from 'react';
+import { Modal, PanResponder, Pressable, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 
@@ -22,21 +23,68 @@ interface SheetProps {
    * it sits right above it, while the content scrolls.
    */
   footer?: React.ReactNode;
+  /**
+   * Always the same height, whatever the content (lists that change while
+   * searching): give the scrolling content `flex: 1`. The keyboard takes
+   * room from the content, so the sheet's top doesn't move.
+   */
+  fixedHeight?: boolean;
   children: React.ReactNode;
 }
 
+/** Dragged this far down, or let go this fast (px/ms), the sheet closes. */
+const CLOSE_DISTANCE = 100;
+const CLOSE_SPEED = 0.8;
+
+/**
+ * Dragging the handle or the title moves the sheet down and closes it. A
+ * sheet that refuses to close (e.g. it is saving) springs back.
+ */
+function useDragToClose(open: boolean, onOpenChange: (open: boolean) => void) {
+  const offset = useSharedValue(0);
+  const latest = React.useRef({ open, onOpenChange });
+  React.useEffect(() => {
+    latest.current = { open, onOpenChange };
+  });
+  React.useEffect(() => {
+    if (open) offset.set(0);
+  }, [open, offset]);
+
+  const [responder] = React.useState(() => {
+    const back = () => offset.set(withSpring(0, { damping: 30, stiffness: 300 }));
+    return PanResponder.create({
+      // Only a drag down is ours: a tap still reaches the ×.
+      onMoveShouldSetPanResponder: (_, { dx, dy }) => dy > 8 && dy > Math.abs(dx),
+      onPanResponderMove: (_, { dy }) => offset.set(Math.max(0, dy)),
+      onPanResponderRelease: (_, { dy, vy }) => {
+        if (dy < CLOSE_DISTANCE && !(dy > 20 && vy > CLOSE_SPEED)) return back();
+        // From here the Modal's own slide takes it down.
+        latest.current.onOpenChange(false);
+        setTimeout(() => {
+          if (latest.current.open) back();
+        }, 100);
+      },
+      onPanResponderTerminate: back,
+      onPanResponderTerminationRequest: () => false,
+    });
+  });
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
+  return { handlers: responder.panHandlers, style };
+}
 
 /**
  * A bottom sheet (the web's Sheet side="bottom" / small-screen dialogs):
- * slides up over a dim backdrop; a tap outside or the × closes it. Opaque
+ * slides up over a dim backdrop; a tap outside, the × or dragging its
+ * handle or title down closes it. Opaque
  * (`bg-popover`), also in Glass. With the keyboard up the sheet reaches
  * under it (no backdrop showing there), the `footer` sits right above it
  * and the content shrinks (give a scrolling content `flexShrink: 1`).
  */
-function Sheet({ open, onOpenChange, title, description, closeLabel = 'Close', className, footer, children }: SheetProps) {
+function Sheet({ open, onOpenChange, title, description, closeLabel = 'Close', className, footer, fixedHeight, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const keyboard = useKeyboardHeight();
+  const drag = useDragToClose(open, onOpenChange);
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={() => onOpenChange(false)}>
       <View style={styles.fill}>
@@ -45,44 +93,46 @@ function Sheet({ open, onOpenChange, title, description, closeLabel = 'Close', c
           accessibilityLabel={closeLabel}
           onPress={() => onOpenChange(false)}
         />
-        <View style={styles.end} pointerEvents="box-none">
+        <Animated.View style={[styles.end, drag.style]} pointerEvents="box-none">
           <TwView
             accessibilityViewIsModal
             className="rounded-t-[28px] bg-popover"
             style={{
-              maxHeight: windowHeight * 0.9,
+              ...(fixedHeight ? { height: windowHeight * 0.85 } : { maxHeight: windowHeight * 0.9 }),
               // The keyboard covers this part, so the sheet's color (not the
               // backdrop) shows behind it.
               paddingBottom: keyboard > 0 ? keyboard + 12 : Math.max(16, insets.bottom),
             }}
           >
-            <TwView className="items-center pt-2">
-              <TwView className="h-1 w-10 rounded-full bg-outline" />
-            </TwView>
-            {title ? (
-              <TwView className="flex-row items-start gap-3 px-5 pb-2 pt-3">
-                <TwView className="min-w-0 flex-1">
-                  <Text accessibilityRole="header" weight="bold" className="text-lg text-popover-foreground">
-                    {title}
-                  </Text>
-                  {description ? <Text className="text-sm text-on-surface-variant">{description}</Text> : null}
-                </TwView>
-                <TwPressable
-                  accessibilityRole="button"
-                  accessibilityLabel={closeLabel}
-                  onPress={() => onOpenChange(false)}
-                  className="-mr-2 -mt-1 size-11 items-center justify-center rounded-full active:bg-accent"
-                >
-                  <Icon icon={X} size={20} color="--on-surface-variant" />
-                </TwPressable>
+            <View {...drag.handlers} collapsable={false}>
+              <TwView className="items-center pb-1 pt-2.5">
+                <TwView className="h-[5px] w-10 rounded-full bg-outline" />
               </TwView>
-            ) : null}
-            <TwView className={cn('px-5 pt-2', className)} style={styles.shrink}>
+              {title ? (
+                <TwView className="flex-row items-start gap-3 px-5 pb-2 pt-2">
+                  <TwView className="min-w-0 flex-1">
+                    <Text accessibilityRole="header" weight="bold" className="text-lg text-popover-foreground">
+                      {title}
+                    </Text>
+                    {description ? <Text className="text-sm text-on-surface-variant">{description}</Text> : null}
+                  </TwView>
+                  <TwPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={closeLabel}
+                    onPress={() => onOpenChange(false)}
+                    className="-mr-2 -mt-1 size-11 items-center justify-center rounded-full active:bg-accent"
+                  >
+                    <Icon icon={X} size={20} color="--on-surface-variant" />
+                  </TwPressable>
+                </TwView>
+              ) : null}
+            </View>
+            <TwView className={cn('px-5 pt-2', className)} style={fixedHeight ? styles.fill : styles.shrink}>
               {children}
             </TwView>
             {footer ? <TwView className="px-5 pt-3">{footer}</TwView> : null}
           </TwView>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

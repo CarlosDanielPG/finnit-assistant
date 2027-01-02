@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useQuery } from 'urql';
 import { useTranslations } from 'use-intl';
 import { Landmark } from 'lucide-react-native';
 
@@ -18,7 +19,16 @@ import {
   buildAccountBalanceList,
   maskAccountBalanceList,
 } from '@finnit/core/accounts/balance-list';
-import { buildAccounts, maskAccountSummary } from '@finnit/core/accounts/view';
+import {
+  creditUsagesOf,
+  creditUsagesRequest,
+  type ApiCreditUsage,
+} from '@finnit/core/accounts/credit-usage';
+import {
+  buildAccounts,
+  maskAccountSummary,
+  withCreditUsage,
+} from '@finnit/core/accounts/view';
 import { startOfDayIso, todayKey } from '@finnit/core/finance/dates';
 import { TwPressable, TwView } from '@finnit/ui-native/lib/tw';
 import { EmptyState } from '@finnit/ui-native/components/ui/empty-state';
@@ -84,13 +94,28 @@ export function AccountsScreen() {
     build: (data: { accountsBalanceHistory: ApiAllBalanceHistory }) =>
       data.accountsBalanceHistory,
   });
-  const shown = React.useMemo(
+  // Each card's installments not billed yet: part of its credit used.
+  const cardIds = React.useMemo(
     () =>
-      view
-        ? buildAccounts(view.all, view.connections, l, { showArchived })
-        : [],
-    [view, l, showArchived],
+      view?.all
+        .filter((a) => a.type === 'credit' && !a.archived)
+        .map((a) => a.id) ?? [],
+    [view],
   );
+  const usagesRequest = React.useMemo(
+    () => creditUsagesRequest(cardIds),
+    [cardIds],
+  );
+  const [usages, refetchUsages] = useQuery<
+    Record<string, ApiCreditUsage | null>
+  >({ ...usagesRequest, pause: cardIds.length === 0 });
+  const shown = React.useMemo(() => {
+    if (!view) return [];
+    const byCard = creditUsagesOf(cardIds, usages.data);
+    return buildAccounts(view.all, view.connections, l, { showArchived }).map(
+      (a) => withCreditUsage(a, byCard.get(a.id), l),
+    );
+  }, [view, l, showArchived, cardIds, usages.data]);
 
   const balances = React.useMemo(() => {
     const list = buildAccountBalanceList(shown, today, l);
@@ -125,6 +150,7 @@ export function AccountsScreen() {
 
   const reload = () => {
     void overview.refresh();
+    if (cardIds.length > 0) refetchUsages({ requestPolicy: 'network-only' });
     return refresh();
   };
   useOnTransactionsChanged(reload);

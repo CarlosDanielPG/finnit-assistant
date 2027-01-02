@@ -7,7 +7,7 @@ import { CreditCardCheck } from 'lucide-react';
 import { Button } from '@finnit/ui/components/ui/button';
 import { Combobox } from '@finnit/ui/components/ui/combobox';
 import { DatePicker } from '@finnit/ui/components/ui/date-picker';
-import { Input } from '@finnit/ui/components/ui/input';
+import { Textarea } from '@finnit/ui/components/ui/textarea';
 
 import { creditOwed } from '@finnit/core/finance/accounts';
 import { shortDate, todayKey, type DayKey } from '@finnit/core/finance/dates';
@@ -26,6 +26,7 @@ import {
 } from '@finnit/core/new-entry/options';
 import { accountLabel } from '@finnit/core/finance/accounts';
 import type { TransferLegCandidates } from '@finnit/core/transfers/legs';
+import { NOTES_MAX } from '@finnit/core/transaction-detail/form';
 import { AmountField } from './amount-field';
 import { TransferLegField } from './transfer-leg-field';
 import { useLegCandidates } from './use-leg-candidates';
@@ -182,13 +183,13 @@ export function TransferForm({
           {t('cardPaymentLate', { date: shortDate(cardDueDate, locale) })}
         </p>
       ) : null}
-      <Input
+      <Textarea
         label={t('fields.transferDescription')}
         placeholder={t('fields.transferDescriptionPlaceholder')}
         value={draft.description}
         onChange={(e) => set({ description: e.target.value })}
-        maxLength={120}
-        autoComplete="off"
+        rows={2}
+        maxLength={NOTES_MAX}
       />
       {legs && from && legs.from.length > 0 ? (
         <TransferLegField

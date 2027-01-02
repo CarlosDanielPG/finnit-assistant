@@ -39,6 +39,7 @@ import { Sheet, SheetBody } from '@finnit/ui-native/components/ui/sheet';
 import { Text } from '@finnit/ui-native/components/ui/text';
 import { toast } from '@finnit/ui-native/components/ui/toaster';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { toastSaved } from '@/lib/feedback/toasts';
 import { useGql } from '@/lib/graphql/runner';
 import { useLocalizer } from '@/lib/i18n/i18n-provider';
@@ -100,11 +101,7 @@ export function TransactionEditSheet({
 
   const options = React.useMemo(
     () =>
-      categoryOptions(categories, categoryKind, l.locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      toCategoryItems(categoryOptions(categories, categoryKind, l.locale), categories),
     [categories, categoryKind, l.locale],
   );
   const suggestion = shownSuggestion(similar, form.categoryId, options);
@@ -231,7 +228,7 @@ export function TransactionEditSheet({
           />
         ) : null}
         {rules.description ? (
-          <Input
+          <Textarea
             label={t('form.description')}
             value={form.description}
             onChangeText={(v) => set('description', v)}

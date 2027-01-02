@@ -60,7 +60,7 @@ export function CardInstallmentFields({
   const tf = useTranslations('debts.cardInstallments');
   const cards = React.useMemo(() => installmentCards(accounts), [accounts]);
   const cardItems = React.useMemo(
-    () => accountOptions(cards).map(({ value, label }) => ({ value, label })),
+    () => accountOptions(cards),
     [cards],
   );
   const card = cards.find((a) => a.id === form.accountId);

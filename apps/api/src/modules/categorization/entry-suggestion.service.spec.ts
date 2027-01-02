@@ -201,6 +201,36 @@ describe('EntrySuggestionService', () => {
     expect(result.categoryId).toBe('streaming');
   });
 
+  it("offers the names already used, without private ones or a bank's text", async () => {
+    const used = (patch: Record<string, unknown>) => ({
+      merchantName: null,
+      aliasName: null,
+      source: 'manual',
+      txnDate: new Date('2026-11-09T00:00:00.000Z'),
+      alias: null,
+      ...patch,
+    });
+    prisma.transaction.findMany.mockResolvedValue([
+      used({ merchantName: 'Tacos' }),
+      used({ merchantName: 'tacos', txnDate: new Date('2026-11-01') }),
+      used({
+        merchantName: 'AMZN MX 12',
+        source: 'imported',
+        alias: { displayName: 'Amazon' },
+      }),
+    ] as never);
+
+    expect(await service.names(userId, TransactionType.expense)).toEqual([
+      'Tacos',
+      'Amazon',
+    ]);
+    const { where } = prisma.transaction.findMany.mock.calls[0][0]!;
+    expect(where).toMatchObject({ userId, isPrivate: false, type: 'expense' });
+    await expect(
+      service.names(userId, TransactionType.transfer),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
   it('answers nothing for a name too short and refuses transfers', async () => {
     expect(await suggest({ name: 'N' })).toEqual({
       categoryId: null,

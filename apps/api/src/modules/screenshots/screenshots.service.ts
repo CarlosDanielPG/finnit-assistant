@@ -40,13 +40,19 @@ import {
 } from '../storage/s3-storage.service';
 import { detectFileType, safeFileName } from '../storage/file-type.util';
 import {
-  MAX_SHOT_MERCHANT_LENGTH,
   ScreenshotImport,
   ScreenshotLine,
   UpdateScreenshotLineInput,
 } from './dto/screenshot.dto';
 import { extractScreenshotWithAi } from './screenshot-ai';
-import { lineRawOf, mayPropose, type LineRaw } from './screenshot-line-raw';
+import { fitsLine, lineCategory } from './screenshot-category';
+import {
+  lineNameOf,
+  lineRawOf,
+  mayPropose,
+  renameLine,
+  type LineRaw,
+} from './screenshot-line-raw';
 import {
   ScreenshotPaymentsService,
   type PaymentToLink,
@@ -469,6 +475,8 @@ export class ScreenshotsService {
 
     const raw = lineRawOf(line.raw);
     const checked = new Set(raw.review);
+    const renamed =
+      input.merchant !== undefined ? renameLine(line, input.merchant) : null;
     const data: Prisma.ImportedTransactionUpdateInput = {};
     if (input.date !== undefined) {
       const day = input.date.toISOString().slice(0, 10);
@@ -479,10 +487,10 @@ export class ScreenshotsService {
       checked.delete('date');
     }
     if (input.merchant !== undefined) {
-      const merchant =
-        input.merchant.trim().slice(0, MAX_SHOT_MERCHANT_LENGTH) || null;
-      data.merchant = merchant;
-      data.description = merchant;
+      if (renamed?.merchant !== undefined) {
+        data.merchant = renamed.merchant;
+        data.description = renamed.merchant;
+      }
       checked.delete('merchant');
     }
     if (input.amount !== undefined) {
@@ -510,7 +518,12 @@ export class ScreenshotsService {
       data.status = ImportedLineStatus.pending;
       data.matchedTransaction = { disconnect: true };
     }
-    const nextRaw: LineRaw = { ...raw, review: [...checked] };
+    const nextRaw: LineRaw = {
+      ...raw,
+      ...renamed?.raw,
+      review: [...checked],
+    };
+    if (input.categoryId !== undefined) nextRaw.categoryChosen = true;
     if (input.notes !== undefined) {
       nextRaw.notes = input.notes?.trim() || null;
     }
@@ -545,6 +558,13 @@ export class ScreenshotsService {
         [updated],
         'screenshot',
       );
+      // It fills an empty category; "none" picked by the user stays.
+      if (nextRaw.categoryChosen && !updated.suggestedCategoryId) {
+        await this.prisma.importedTransaction.update({
+          where: { id: lineId },
+          data: { suggestedCategoryId: null },
+        });
+      }
     }
     // What it may pay depends on its date, amount, name and direction.
     const repropose =
@@ -556,7 +576,40 @@ export class ScreenshotsService {
     if (repropose) {
       await this.proposePayments(userId, line.screenshotImport.id, [lineId]);
     }
+    if (
+      input.merchant !== undefined ||
+      input.amount !== undefined ||
+      input.date !== undefined ||
+      input.direction !== undefined ||
+      input.pays !== undefined
+    ) {
+      await this.refreshCategory(userId, lineId);
+    }
     return this.findById(line.screenshotImport.id, userId);
+  }
+
+  /**
+   * What identifies a line changed: its category is worked out again. One
+   * the user picked stays, unless the money now goes the other way and it
+   * no longer applies.
+   */
+  private async refreshCategory(userId: string, lineId: string) {
+    const line = await this.prisma.importedTransaction.findUniqueOrThrow({
+      where: { id: lineId },
+    });
+    const raw = lineRawOf(line.raw);
+    const current = line.suggestedCategoryId;
+    if (raw.categoryChosen) {
+      if (!current || (await fitsLine(this.prisma, current, line.kind))) return;
+      delete raw.categoryChosen;
+    }
+    await this.prisma.importedTransaction.update({
+      where: { id: lineId },
+      data: {
+        suggestedCategoryId: await lineCategory(this.prisma, userId, line),
+        raw: raw as unknown as Prisma.InputJsonValue,
+      },
+    });
   }
 
   /**
@@ -646,6 +699,7 @@ export class ScreenshotsService {
           matchedBy: OccurrenceMatchSource.manual,
           adjustBalance: true,
           externalId: (line) => externalIds.get(line.id),
+          aliasName: (line) => lineRawOf(line.raw).name,
         });
         const created = await tx.importedTransaction.findMany({
           where: {
@@ -807,13 +861,17 @@ export class ScreenshotsService {
     return {
       id: line.id,
       date: line.date,
-      merchant: line.merchant ?? undefined,
+      merchant: lineNameOf(line) ?? undefined,
+      originalMerchant: raw.name ? line.merchant : null,
       amount: Number(line.amount),
       direction: DEBIT_KINDS.has(line.kind) ? 'out' : 'in',
       inProcess: line.inProcess,
       review: raw.review ?? [],
       status: line.status,
       categoryId: line.suggestedCategoryId,
+      categorySuggested: Boolean(
+        line.suggestedCategoryId && !raw.categoryChosen,
+      ),
       matchedTransaction: match
         ? {
             id: match.id,

@@ -4,6 +4,10 @@ import {
   UpdateAccountInput,
 } from '../../accounts/dto/account.dto';
 import {
+  ResetCardPeriodDatesInput,
+  SetCardPeriodDatesInput,
+} from '../../credit-cards/dto/credit-card.dto';
+import {
   checkedBy,
   input,
   optionalId,
@@ -14,7 +18,11 @@ import {
 } from './shared';
 
 /** Accounts and a credit card's terms. */
-export function accountHandlers({ prisma, accounts }: HandlerDeps): Handlers {
+export function accountHandlers({
+  prisma,
+  accounts,
+  cardPeriodDates,
+}: HandlerDeps): Handlers {
   const checked = checkedBy(prisma);
   return {
     'Account.restore': restore(async (row, _related, userId, newId, sync) =>
@@ -51,6 +59,22 @@ export function accountHandlers({ prisma, accounts }: HandlerDeps): Handlers {
         userId,
         await input(CreditCardTermsInput, op.args?.input),
       ),
+    ),
+    'CreditCardTerms.setPeriodDates': checked(
+      'CreditCardTerms',
+      async (userId, op) =>
+        cardPeriodDates.set(
+          userId,
+          await input(SetCardPeriodDatesInput, op.args?.input),
+        ),
+    ),
+    'CreditCardTerms.resetPeriodDates': checked(
+      'CreditCardTerms',
+      async (userId, op) =>
+        cardPeriodDates.reset(
+          userId,
+          await input(ResetCardPeriodDatesInput, op.args?.input),
+        ),
     ),
     'CreditCardTerms.remove': checked('CreditCardTerms', (userId, op) =>
       accounts.removeCreditCardTerms(required(op.entityId), userId),

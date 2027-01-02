@@ -153,6 +153,7 @@ export class ReconciliationService {
         txnDate: t.txnDate,
         merchantName: t.merchantName,
         description: t.description,
+        aliasName: t.aliasName,
         inProcess: t.inProcess,
         balanceEffect:
           t.balanceEffect === null ? null : Number(t.balanceEffect),

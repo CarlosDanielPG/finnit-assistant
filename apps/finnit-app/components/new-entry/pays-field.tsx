@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useTranslations } from 'use-intl';
 import { CalendarCheck } from 'lucide-react-native';
 
+import { fullDate } from '@finnit/core/finance/dates';
 import type { EntryDraft } from '@finnit/core/new-entry/form';
 import { prefillForPayment, type PayableOption } from '@finnit/core/recurring/pay';
 import { TwView } from '@finnit/ui-native/lib/tw';
@@ -11,6 +12,7 @@ import { Icon } from '@finnit/ui-native/components/ui/icon';
 import { Select } from '@finnit/ui-native/components/ui/select';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
+import { useLocalizer } from '@/lib/i18n/i18n-provider';
 import { useMaskMoney } from '@/lib/privacy/use-masked';
 
 const NONE = 'none';
@@ -51,6 +53,7 @@ export function PaysField({
   const t = useTranslations('newEntry.pays');
   const tc = useTranslations('common');
   const maskMoney = useMaskMoney();
+  const { locale } = useLocalizer();
   const [open, setOpen] = React.useState(Boolean(draft.pays));
   const items = React.useMemo(
     () => [
@@ -61,9 +64,10 @@ export function PaysField({
         hint: [maskMoney(o.amountLabel), o.debtId ? t('loan') : null, o.paidWithoutExpense ? t('paidWithoutExpense') : null]
           .filter(Boolean)
           .join(' · '),
+        keywords: [fullDate(o.day, locale)],
       })),
     ],
-    [options, t, maskMoney],
+    [options, t, maskMoney, locale],
   );
   return (
     <TwView>
@@ -79,6 +83,8 @@ export function PaysField({
           }}
           placeholder={t('placeholder')}
           searchable={items.length > 6}
+          searchPlaceholder={t('search')}
+          emptyLabel={t('noResults')}
           closeLabel={tc('close')}
           disabled={locked}
         />

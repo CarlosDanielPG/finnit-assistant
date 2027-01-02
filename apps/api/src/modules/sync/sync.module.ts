@@ -6,6 +6,7 @@ import { BudgetsModule } from '../budgets/budgets.module';
 import { CategoriesModule } from '../categories/categories.module';
 import { CategorizationModule } from '../categorization/categorization.module';
 import { ContactsModule } from '../contacts/contacts.module';
+import { CreditCardsModule } from '../credit-cards/credit-cards.module';
 import { DebtsModule } from '../debts/debts.module';
 import { DuplicatesModule } from '../duplicates/duplicates.module';
 import { GoalsModule } from '../goals/goals.module';
@@ -24,6 +25,7 @@ import { SyncResolver } from './sync.resolver';
     CategoriesModule,
     CategorizationModule,
     ContactsModule,
+    CreditCardsModule,
     DebtsModule,
     DuplicatesModule,
     GoalsModule,

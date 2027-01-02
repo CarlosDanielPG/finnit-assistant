@@ -1,12 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { CalendarCheck, ChevronDown } from 'lucide-react';
 
 import { Combobox } from '@finnit/ui/components/ui/combobox';
 import { cn } from '@finnit/ui/lib/utils';
 
+import { fullDate } from '@finnit/core/finance/dates';
 import type { EntryDraft } from '@finnit/core/new-entry/form';
 import {
   prefillForPayment,
@@ -47,6 +48,7 @@ export function PaysField({
   locked: boolean;
 }) {
   const t = useTranslations('newEntry.pays');
+  const locale = useLocale();
   const [open, setOpen] = React.useState(Boolean(draft.pays));
   const contentId = React.useId();
   const items = React.useMemo(
@@ -60,9 +62,10 @@ export function PaysField({
         ]
           .filter(Boolean)
           .join(' · '),
+        keywords: [fullDate(o.day, locale)],
         ...(o.debtId ? { group: t('loan') } : {}),
       })),
-    [options, t],
+    [options, t, locale],
   );
   return (
     <div className="flex flex-col gap-2">
@@ -94,6 +97,8 @@ export function PaysField({
               );
             }}
             placeholder={t('placeholder')}
+            searchPlaceholder={t('search')}
+            emptyText={t('noResults')}
             clearable
             disabled={locked}
           />

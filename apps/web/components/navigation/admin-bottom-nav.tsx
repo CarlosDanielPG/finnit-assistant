@@ -46,11 +46,11 @@ export function AdminBottomNav({
     <nav
       aria-label={t('mainNavigation')}
       className={cn(
-        'fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto w-fit',
+        'fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto w-fit max-w-[calc(100vw-1rem)]',
         className,
       )}
     >
-      <div className="glass flex items-center gap-2 rounded-full border border-glass-border bg-glass p-2 shadow-elevation md:gap-4">
+      <div className="glass flex items-center rounded-full border border-glass-border bg-glass p-2 shadow-elevation sm:gap-2 md:gap-4">
         {entries.map((entry) => {
           const isActive = entry.href === activeHref;
           const Icon = entry.icon;
@@ -64,6 +64,8 @@ export function AdminBottomNav({
               aria-current={isActive ? 'page' : undefined}
               className={cn(
                 TAB,
+                // Narrower on phones: seven tabs have to fit.
+                'max-sm:w-12 max-sm:min-w-0 max-sm:shrink',
                 isActive
                   ? 'bg-primary/15 text-brand-ink dark:bg-primary/20'
                   : 'text-on-surface-variant',

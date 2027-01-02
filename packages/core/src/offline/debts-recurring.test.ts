@@ -157,7 +157,7 @@ describe('offline recurring payments', () => {
     );
     assert.equal(found.recurringExpenseCandidates[0].nameMatch, true);
     assert.equal(found.recurringExpenseCandidates[0].accountName, 'Nómina');
-    const searched = await run(store, query, { occurrenceId: 'occ-nov', search: 'liver' });
+    const searched = await run(store, query, { occurrenceId: 'occ-nov', search: 'liver nov' });
     assert.deepEqual(searched.recurringExpenseCandidates.map((c: { transactionId: string }) => c.transactionId), ['t-big']);
 
     // Paid by hand: it only takes the expense.

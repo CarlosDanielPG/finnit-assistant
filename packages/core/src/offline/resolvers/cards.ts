@@ -29,6 +29,7 @@ import {
 } from '@finnit/rules/credit-card-cycle';
 
 import { dayKeyOf } from '../../finance/dates';
+import { readCardTerms } from '../card-terms';
 import { readerOf, type Reader, type Row } from '../draft';
 import type { LocalContext, RootResolver } from '../local-graphql';
 import { LocalNotFoundError } from './debts';
@@ -62,16 +63,16 @@ async function requireAccount(reader: Reader, ctx: LocalContext, id: string): Pr
 async function cardOf(reader: Reader, ctx: LocalContext, accountId: string): Promise<CardContext | null> {
   const account = await requireAccount(reader, ctx, accountId);
   if (account.type !== 'credit') return null;
-  const [terms] = await reader.list('CreditCardTerms', { accountId });
-  if (!terms) return null;
+  const card = await readCardTerms(reader, accountId);
+  if (!card) return null;
   const linked = await reader.list('LinkedAccount', { accountId });
   return {
     id: account.id,
     name: String(account.name),
     currency: String(account.currency),
     balance: num(account.balanceCurrent),
-    terms: { statementDay: num(terms.statementDay), paymentDueDay: num(terms.paymentDueDay) },
-    interestRateAnnual: optionalNum(terms.interestRateAnnual),
+    terms: card.terms,
+    interestRateAnnual: optionalNum(card.row.interestRateAnnual),
     connected: linked.length > 0,
     bankDifferenceId: (account.bankDifferenceTransactionId as string | null | undefined) ?? null,
   };
@@ -202,6 +203,7 @@ async function figures(reader: Reader, ctx: LocalContext, card: CardContext, cyc
       remaining: f.remaining,
       status: f.status,
       fromStatement: f.fromStatement,
+      ownDates: Boolean(dates.ownDates),
       connected: card.connected,
       interestEstimate: askInterest ? interestEstimate(f.remaining, card.interestRateAnnual, f.paymentDueDate, following.statementDate) : null,
       interestRecorded,

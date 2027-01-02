@@ -59,7 +59,8 @@ export const SYNC_TABLES: SyncTableConfig[] = [
       'version', r."version", 'updatedAt', r."updatedAt")`,
   },
   {
-    ...self('Category'),
+    // When an admin touched the catalog is nobody else's business.
+    ...self('Category', 'catalogEditedAt'),
     includesGlobal: true,
   },
   {
@@ -88,6 +89,16 @@ export const SYNC_TABLES: SyncTableConfig[] = [
     // Keyed by its account.
     rowId: 'r."accountId"',
   },
+  child(
+    'CardPeriodDates',
+    'JOIN "Account" p ON p."id" = r."accountId"',
+    'p."userId"',
+  ),
+  child(
+    'CardPastTerms',
+    'JOIN "Account" p ON p."id" = r."accountId"',
+    'p."userId"',
+  ),
   {
     ...self('MerchantAlias'),
     // A private or protected rule's text says what it hides.

@@ -1,10 +1,3 @@
-import {
-  addDays,
-  daysInMonth,
-  monthOf,
-  shiftMonth,
-  type DayKey,
-} from './dates';
 import { DEFAULT_CURRENCY, roundCents } from './money';
 import type { AccountDesign, ApiAccount } from './types';
 
@@ -66,29 +59,6 @@ export function summarizeBalances(
       Number(b.currency === DEFAULT_CURRENCY) -
         Number(a.currency === DEFAULT_CURRENCY) || b.accounts - a.accounts,
   );
-}
-
-/**
- * Next date (today or later) that falls on a day of the month, e.g. a card's
- * cut-off day. Months shorter than the day use their last day.
- */
-export function nextMonthlyDay(today: DayKey, dayOfMonth: number): DayKey {
-  const current = monthOf(today);
-  for (const m of [current, shiftMonth(current, 1)]) {
-    const day = Math.min(Math.max(1, Math.round(dayOfMonth)), daysInMonth(m));
-    const key = `${m.year}-${String(m.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    if (key >= today) return key;
-  }
-  // Unreachable: next month's date is always later than today.
-  return addDays(today, 1);
-}
-
-/** The date a day of the month falls on in a given month (clamped). */
-export function dayInMonth(
-  m: { year: number; month: number },
-  dayOfMonth: number,
-): number {
-  return Math.min(Math.max(1, Math.round(dayOfMonth)), daysInMonth(m));
 }
 
 type Labelled = {

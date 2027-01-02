@@ -30,6 +30,8 @@ export interface CandidateTransaction {
   txnDate: Date;
   merchantName: string | null;
   description: string | null;
+  /** The user's own name for it (the bank may post it with that word). */
+  aliasName?: string | null;
   /** "En proceso" (e.g. from a screenshot): its amount may still change. */
   inProcess?: boolean;
   /** Signed effect on the balance: tells a transfer's sides apart. */
@@ -134,7 +136,7 @@ export function matchTransactions(
       const score = similarity(
         text,
         normalizeText(
-          `${candidate.merchantName ?? ''} ${candidate.description ?? ''}`,
+          `${candidate.merchantName ?? ''} ${candidate.description ?? ''} ${candidate.aliasName ?? ''}`,
         ),
       );
       const exact =

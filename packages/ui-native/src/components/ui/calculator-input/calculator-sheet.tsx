@@ -21,6 +21,7 @@ import { Keypad } from './keypad';
 /** The keypad's bottom sheet: the operation, its result and the keys. */
 export function CalculatorSheet({
   open,
+  title,
   expression,
   result,
   invalid,
@@ -32,6 +33,8 @@ export function CalculatorSheet({
   onDismiss,
 }: {
   open: boolean;
+  /** What the amount is: the sheet may cover its field. */
+  title?: string;
   expression: string;
   result: number | null;
   invalid: boolean;
@@ -66,6 +69,15 @@ export function CalculatorSheet({
           className="gap-3 rounded-t-[28px] bg-popover px-4 pt-4"
           style={{ paddingBottom: Math.max(16, insets.bottom) }}
         >
+          {title ? (
+            <Text
+              numberOfLines={1}
+              weight="medium"
+              className="px-2 text-label-sm uppercase tracking-widest text-on-surface-variant"
+            >
+              {title}
+            </Text>
+          ) : null}
           {/* The operation and its result as you type. */}
           <TwView
             className="min-h-16 items-end justify-end px-2"

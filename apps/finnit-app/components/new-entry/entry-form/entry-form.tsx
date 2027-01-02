@@ -7,6 +7,7 @@ import { currencyOf, type EntryDraft, type EntryErrors } from '@finnit/core/new-
 import type { EntryAccount, EntryCategory } from '@finnit/core/new-entry/graphql';
 import { accountOptions, categoryOptions } from '@finnit/core/new-entry/options';
 import type { CheckField } from '@finnit/core/receipts/prefill';
+import { NOTES_MAX } from '@finnit/core/transaction-detail/form';
 import type { PayableOption } from '@finnit/core/recurring/pay';
 import { TwView } from '@finnit/ui-native/lib/tw';
 import { DatePicker } from '@finnit/ui-native/components/ui/date-picker';
@@ -15,9 +16,11 @@ import { Textarea } from '@finnit/ui-native/components/ui/textarea';
 import { Select } from '@finnit/ui-native/components/ui/select';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { useLocale } from '@/lib/i18n/i18n-provider';
 import { AmountField } from '../amount-field';
 import { PaysBand, PaysField } from '../pays-field';
+import { NameField } from './fields/name-field';
 import { PaymentSuggestion } from './fields/payment-suggestion';
 import { SuggestedHint } from './fields/suggested-hint';
 import { useEntrySuggestion } from './use-entry-suggestion';
@@ -59,14 +62,10 @@ export function EntryForm({
   const marked = (field: CheckField) => (check.includes(field) ? 'border-amber-500' : undefined);
   const { locale } = useLocale();
   const today = todayKey();
-  const accountItems = React.useMemo(() => accountOptions(accounts).map(({ value, label }) => ({ value, label })), [accounts]);
+  const accountItems = React.useMemo(() => accountOptions(accounts), [accounts]);
   const categoryItems = React.useMemo(
     () =>
-      categoryOptions(categories, draft.type, locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      toCategoryItems(categoryOptions(categories, draft.type, locale), categories),
     [categories, draft.type, locale],
   );
 
@@ -101,18 +100,13 @@ export function EntryForm({
         className={marked('amount')}
       />
       <TwView className="gap-1">
-        <Input
-          label={isExpense ? t('fields.merchantExpense') : t('fields.merchantIncome')}
-          placeholder={isExpense ? t('fields.merchantExpensePlaceholder') : t('fields.merchantIncomePlaceholder')}
+        <NameField
+          type={draft.type}
           value={draft.merchant}
-          onChangeText={(merchant) => set({ merchant })}
-          maxLength={120}
-          autoCorrect={false}
+          onChange={(merchant) => set({ merchant })}
           className={marked('merchant')}
           ref={merchantRef}
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => noteRef.current?.focus()}
+          onSubmit={() => noteRef.current?.focus()}
         />
         {paying && marks.payment ? (
           <PaymentSuggestion option={paying} onUndo={() => onChange(touchEntryField(draft, 'pays', { pays: null }))} />
@@ -167,9 +161,7 @@ export function EntryForm({
         value={draft.note}
         onChangeText={(note) => set({ note })}
         ref={noteRef}
-        returnKeyType="done"
-        submitBehavior="blurAndSubmit"
-        maxLength={255}
+        maxLength={NOTES_MAX}
       />
       {isExpense && (payable.length > 0 || paysLocked) ? (
         <PaysField

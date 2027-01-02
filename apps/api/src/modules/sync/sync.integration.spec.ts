@@ -27,6 +27,8 @@ import { GoalsService } from '../goals/goals.service';
 import { CardInstallmentsService } from '../debts/card-installments.service';
 import { ChargeScheduleService } from '../debts/charge-schedule.service';
 import { DebtsService } from '../debts/debts.service';
+import { CardPeriodDatesService } from '../credit-cards/card-period-dates.service';
+import { CreditCardsService } from '../credit-cards/credit-cards.service';
 import { LoansService } from '../debts/loans.service';
 import { LenderPaymentsService } from '../debts/lender-payments.service';
 import { InstallmentsReversalService } from '../debts/installments-reversal.service';
@@ -98,6 +100,8 @@ const DATABASE_URL = process.env.SYNC_TEST_DATABASE_URL;
           useValue: { linkFor: jest.fn(), linkInstallmentMovements: jest.fn() },
         },
         CardInstallmentsService,
+        CreditCardsService,
+        CardPeriodDatesService,
         ChargeScheduleService,
         BudgetsService,
         GoalsService,
@@ -647,6 +651,69 @@ const DATABASE_URL = process.env.SYNC_TEST_DATABASE_URL;
     ).toEqual([
       [`${chargeId}#1`, 150],
       [`${chargeId}#2`, 180],
+    ]);
+  });
+
+  it("changes a card period's dates offline and pulls them, also when they go back", async () => {
+    const card = await prisma.account.create({
+      data: {
+        userId,
+        type: AccountType.credit,
+        name: 'Oro',
+        currency: 'MXN',
+        balanceCurrent: 0,
+        creditCardTerms: { create: { statementDay: 12, paymentDueDay: 2 } },
+      },
+    });
+    const { cursor } = await pullAll(null);
+    const [set] = await pushes.push(userId, 'device-1', [
+      op({
+        entity: 'CreditCardTerms',
+        kind: 'setPeriodDates',
+        entityId: card.id,
+        baseVersion: 1,
+        args: {
+          input: {
+            accountId: card.id,
+            period: '2026-12-12',
+            statementDate: '2026-12-15',
+            paymentDueDate: '2027-01-05',
+            scope: 'period',
+          },
+        },
+      }),
+    ]);
+    expect(set.status).toBe('APPLIED');
+    const changed = await pullAll(cursor);
+    expect(
+      changed.rows.find((r) => r.entity === 'CardPeriodDates'),
+    ).toMatchObject({
+      id: `${card.id}#2026-12`,
+      data: {
+        accountId: card.id,
+        month: '2026-12',
+        statementDate: '2026-12-15T00:00:00.000Z',
+        paymentDueDate: '2027-01-05T00:00:00.000Z',
+      },
+    });
+    const terms = changed.rows.find((r) => r.entity === 'CreditCardTerms');
+    expect(terms).toMatchObject({ id: card.id, version: 2 });
+
+    const [reset] = await pushes.push(userId, 'device-1', [
+      op({
+        entity: 'CreditCardTerms',
+        kind: 'resetPeriodDates',
+        entityId: card.id,
+        baseVersion: 2,
+        args: { input: { accountId: card.id, period: '2026-12-15' } },
+      }),
+    ]);
+    expect(reset.status).toBe('APPLIED');
+    expect((await pullAll(changed.cursor)).tombstones).toEqual([
+      expect.objectContaining({
+        entity: 'CardPeriodDates',
+        id: `${card.id}#2026-12`,
+      }),
     ]);
   });
 

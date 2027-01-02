@@ -27,12 +27,14 @@ const line = (patch: Partial<ScreenshotLine> = {}): ScreenshotLine => ({
   id: 'l1',
   date: '2026-11-02T00:00:00.000Z',
   merchant: 'Netflix',
+  originalMerchant: null,
   amount: 299,
   direction: 'out',
   inProcess: true,
   review: [],
   status: 'pending',
   categoryId: null,
+  categorySuggested: false,
   matchedTransaction: null,
   notes: null,
   pays: null,
@@ -77,6 +79,31 @@ describe('checkFieldsOf', () => {
 });
 
 describe('screenshot review', () => {
+  it('shows the category of what will be saved, marked while it is a suggestion', () => {
+    const categories = [
+      { id: 'c1', name: 'Streaming', parentId: null, icon: 'subscriptions' },
+    ];
+    const rows = buildScreenshotReview(
+      shot([
+        line({ categoryId: 'c1', categorySuggested: true }),
+        line({ id: 'l2', categoryId: 'c1' }),
+        line({ id: 'l3' }),
+        line({ id: 'l4', categoryId: 'c1', status: 'ignored' }),
+      ]),
+      es,
+      categories,
+    ).rows;
+    assert.deepEqual(
+      rows.map((r) => r.category),
+      [
+        { name: 'Streaming', icon: 'subscriptions', suggested: true },
+        { name: 'Streaming', icon: 'subscriptions', suggested: false },
+        null,
+        null,
+      ],
+    );
+  });
+
   it('counts what will be saved, what is registered and what to check', () => {
     const review = buildScreenshotReview(
       shot([

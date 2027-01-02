@@ -3,11 +3,13 @@ import {
   Field,
   Float,
   ID,
+  InputType,
   Int,
   ObjectType,
   registerEnumType,
 } from '@nestjs/graphql';
 import {
+  IsEnum,
   IsInt,
   IsOptional,
   IsString,
@@ -69,6 +71,9 @@ export class CreditCardPeriod {
 
   @Field({ description: 'Cut-off: last day of the cycle' })
   statementDate: Date;
+
+  @Field({ description: 'The user set its dates (`setCardPeriodDates`)' })
+  ownDates: boolean;
 
   @Field({ description: 'Last day to pay without interest' })
   paymentDueDate: Date;
@@ -218,6 +223,49 @@ export class CreditCardPeriodArgs {
   @IsOptional()
   @Matches(DAY)
   statementDate?: string;
+}
+
+export enum CardPeriodScope {
+  /** Only that period. */
+  period = 'period',
+  /** That period and every one after it. */
+  following = 'following',
+}
+
+registerEnumType(CardPeriodScope, { name: 'CardPeriodScope' });
+
+@InputType()
+export class SetCardPeriodDatesInput {
+  @Field(() => ID)
+  @IsString()
+  accountId: string;
+
+  @Field({ description: "The period's cut-off now (YYYY-MM-DD)" })
+  @Matches(DAY)
+  period: string;
+
+  @Field({ description: 'Its new cut-off (YYYY-MM-DD)' })
+  @Matches(DAY)
+  statementDate: string;
+
+  @Field({ description: 'Its new last day to pay (YYYY-MM-DD)' })
+  @Matches(DAY)
+  paymentDueDate: string;
+
+  @Field(() => CardPeriodScope)
+  @IsEnum(CardPeriodScope)
+  scope: CardPeriodScope;
+}
+
+@InputType()
+export class ResetCardPeriodDatesInput {
+  @Field(() => ID)
+  @IsString()
+  accountId: string;
+
+  @Field({ description: "The period's cut-off now (YYYY-MM-DD)" })
+  @Matches(DAY)
+  period: string;
 }
 
 @ArgsType()

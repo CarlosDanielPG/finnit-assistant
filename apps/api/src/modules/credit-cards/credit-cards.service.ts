@@ -21,6 +21,7 @@ import {
   notCounted,
 } from '../../common/utils/balance-effect.util';
 import { localToday } from '../../common/utils/local-date.util';
+import { cardTermsOf } from './card-terms';
 import {
   addDays,
   cycleFigures,
@@ -192,7 +193,7 @@ export class CreditCardsService {
     const account = await this.prisma.account.findFirst({
       where: { id: accountId, userId },
       include: {
-        creditCardTerms: true,
+        creditCardTerms: { include: { periods: true, past: true } },
         linkedAccounts: { select: { id: true }, take: 1 },
       },
     });
@@ -210,7 +211,7 @@ export class CreditCardsService {
         creditCardTerms: { isNot: null },
       },
       include: {
-        creditCardTerms: true,
+        creditCardTerms: { include: { periods: true, past: true } },
         linkedAccounts: { select: { id: true }, take: 1 },
       },
     });
@@ -426,6 +427,7 @@ export class CreditCardsService {
         periodStart: dateOf(figures.periodStart),
         statementDate: dateOf(figures.statementDate),
         paymentDueDate: dateOf(figures.paymentDueDate),
+        ownDates: Boolean(dates.ownDates),
         balanceAtStatement: figures.balanceAtStatement,
         pendingInstallments: figures.pendingInstallments,
         deferredInstallments: figures.deferredInstallments,
@@ -464,11 +466,11 @@ function toCardContext(account: {
   currency: string;
   balanceCurrent: unknown;
   bankDifferenceTransactionId: string | null;
-  creditCardTerms: {
-    statementDay: number;
-    paymentDueDay: number;
-    interestRateAnnual: unknown;
-  } | null;
+  creditCardTerms:
+    | (NonNullable<Parameters<typeof cardTermsOf>[0]> & {
+        interestRateAnnual: unknown;
+      })
+    | null;
   linkedAccounts: { id: string }[];
 }): CardContext | null {
   const terms = account.creditCardTerms;
@@ -479,10 +481,7 @@ function toCardContext(account: {
     name: account.name,
     currency: account.currency,
     balance: Number(account.balanceCurrent),
-    terms: {
-      statementDay: terms.statementDay,
-      paymentDueDay: terms.paymentDueDay,
-    },
+    terms: cardTermsOf(terms)!,
     interestRateAnnual:
       terms.interestRateAnnual !== null &&
       terms.interestRateAnnual !== undefined

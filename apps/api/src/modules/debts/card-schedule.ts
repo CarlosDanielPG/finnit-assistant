@@ -1,10 +1,10 @@
 import { OccurrenceStatus, Prisma } from '@finnit/database';
+import { CARD_TERMS_SELECT, cardTermsOf } from '../credit-cards/card-terms';
 import {
   addDays,
   dayKey,
   dayOfMonth,
   statementOn,
-  type CardTerms,
 } from '../credit-cards/credit-card-cycle';
 import { toDateOnly } from '../recurring-expenses/schedule.util';
 import type { ScheduleEntry } from './card-installments';
@@ -81,9 +81,7 @@ export async function ensureCardSchedule(
       principal: true,
       linkedAccount: {
         select: {
-          creditCardTerms: {
-            select: { statementDay: true, paymentDueDay: true },
-          },
+          creditCardTerms: { select: CARD_TERMS_SELECT },
         },
       },
       recurringExpense: {
@@ -102,7 +100,7 @@ export async function ensureCardSchedule(
   const missing = debt.installmentsTotal - existing.length;
   if (missing <= 0 || existing.length === 0) return 0;
 
-  const terms: CardTerms | null = debt.linkedAccount?.creditCardTerms ?? null;
+  const terms = cardTermsOf(debt.linkedAccount?.creditCardTerms);
   const each = Number(debt.installmentAmount ?? 0);
   const total = Number(debt.totalToRepay ?? debt.principal);
   const stored = existing.reduce((s, o) => s + Number(o.expectedAmount), 0);

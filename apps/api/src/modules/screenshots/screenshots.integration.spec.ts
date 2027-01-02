@@ -177,6 +177,16 @@ const PNG = Buffer.from(
     });
     expect(shot.lines.find((l) => l.id === didi.id)!.review).toEqual([]);
 
+    // Another name for the Netflix charge: the bank's text stays.
+    const netflix = shot.lines.find((l) => l.amount === 299)!;
+    shot = await screenshots.updateLine(netflix.id, userId, {
+      merchant: 'Tele de la sala',
+    });
+    expect(shot.lines.find((l) => l.id === netflix.id)).toMatchObject({
+      merchant: 'Tele de la sala',
+      originalMerchant: netflix.merchant,
+    });
+
     // The same file again: the same import.
     expect(
       (await screenshots.upload(userId, { buffer: PNG, size: PNG.length })).id,
@@ -193,6 +203,49 @@ const PNG = Buffer.from(
     expect(created.filter((t) => t.inProcess)).toHaveLength(6);
     const total = 299 + 199 + 149 + 87.5 + 342.1 + 1250 + 64.3;
     expect(await balance()).toBeCloseTo(before - total, 2);
+  });
+
+  it('works out the category again when a line is corrected, and keeps the chosen one', async () => {
+    const [cinema, food, salary] = await Promise.all(
+      (['expense', 'expense', 'income'] as const).map((kind, n) =>
+        prisma.category.create({
+          data: { userId, name: `Shots ${n}`, kind },
+        }),
+      ),
+    );
+    await prisma.merchantRule.create({
+      data: { userId, pattern: 'CINEPOLIS', categoryId: cinema.id },
+    });
+    const file = Buffer.concat([PNG, Buffer.from([7])]);
+    const { id } = await screenshots.upload(userId, {
+      buffer: file,
+      size: file.length,
+    });
+    await screenshots.process(id);
+    const lineId = (await screenshots.findById(id, userId)).lines[0].id;
+    const update = async (
+      input: Parameters<ScreenshotsService['updateLine']>[2],
+    ) => {
+      const shot = await screenshots.updateLine(lineId, userId, input);
+      const line = shot.lines.find((l) => l.id === lineId)!;
+      return [line.categoryId, line.categorySuggested];
+    };
+
+    // Suggested by the new name, and gone when nothing points to it.
+    expect(await update({ merchant: 'Cinepolis' })).toEqual([cinema.id, true]);
+    expect(await update({ merchant: 'Zzz' })).toEqual([null, false]);
+    // The user's choice stays whatever changes ("none" too)…
+    expect(await update({ categoryId: food.id })).toEqual([food.id, false]);
+    expect(await update({ merchant: 'Cinepolis', amount: 77 })).toEqual([
+      food.id,
+      false,
+    ]);
+    expect(await update({ categoryId: null })).toEqual([null, false]);
+    expect(await update({ amount: 78 })).toEqual([null, false]);
+    // …except one that no longer applies to money in the other direction.
+    expect(await update({ categoryId: salary.id })).toEqual([salary.id, false]);
+    expect(await update({ merchant: 'Cinepolis' })).toEqual([cinema.id, true]);
+    await screenshots.discard(id, userId);
   });
 
   it('an overlapping screenshot does not register the same movements again', async () => {
@@ -238,6 +291,9 @@ const PNG = Buffer.from(
     const matched = await prisma.importedTransaction.findUniqueOrThrow({
       where: { id: line.id },
     });
+    // Renamed in the review, and still recognized by the bank's text.
+    expect(apple.aliasName).toBe('Tele de la sala');
+    expect(apple.merchantName).toBe('Netflix');
     expect(matched.matchedTransactionId).toBe(apple.id);
 
     const before = await balance();
@@ -255,6 +311,12 @@ const PNG = Buffer.from(
       where: { id: apple.id },
     });
     expect(settled.inProcess).toBe(false);
+    expect(settled.aliasName).toBe('Tele de la sala');
+    expect(
+      await prisma.transaction.count({
+        where: { accountId: cardId, txnDate: settled.txnDate, amount: 310 },
+      }),
+    ).toBe(1);
     expect(Number(settled.amount)).toBe(310);
     expect(Number(settled.balanceEffect)).toBe(-310);
     expect(await balance()).toBeCloseTo(before - 11, 2);

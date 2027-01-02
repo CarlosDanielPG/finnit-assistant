@@ -28,6 +28,7 @@ import { PageInfo } from '../../../common/types/pagination.types';
 import { Account } from '../../../common/types/models/account.model';
 import { Category } from '../../../common/types/models/category.model';
 import { Transaction } from '../../../common/types/models/transaction.model';
+import { MAX_TRANSACTION_NOTES } from '../../transactions/dto/transaction.dto';
 
 registerEnumType(ReceiptStatus, {
   name: 'ReceiptStatus',
@@ -46,7 +47,8 @@ registerEnumType(ReceiptConfidence, {
 });
 
 export const MAX_MERCHANT_NAME_LENGTH = 120;
-export const MAX_RECEIPT_DESCRIPTION_LENGTH = 255;
+/** The note of the expense, in as many lines as the user wants. */
+export const MAX_RECEIPT_DESCRIPTION_LENGTH = MAX_TRANSACTION_NOTES;
 
 @ObjectType({
   description:

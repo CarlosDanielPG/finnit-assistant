@@ -252,6 +252,28 @@ describe('matchTransactions with "en proceso" movements', () => {
     ).toBe(0);
   });
 
+  it("recognizes one the user renamed by the bank's text, or by their name", () => {
+    // The screenshot's text stays next to the user's name…
+    expect(
+      matchTransactions([posted()], [shot({ aliasName: 'Nube de fotos' })]).get(
+        'posted',
+      ),
+    ).toBe('shot');
+    // …and a misread text is saved by the name the user gave it.
+    expect(
+      matchTransactions(
+        [posted()],
+        [
+          shot({
+            merchantName: 'AFFLE',
+            description: 'AFFLE',
+            aliasName: 'Apple',
+          }),
+        ],
+      ).get('posted'),
+    ).toBe('shot');
+  });
+
   it('an exact match wins over an "en proceso" one', () => {
     const exact = txn({
       id: 'exact',

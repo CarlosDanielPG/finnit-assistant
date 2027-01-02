@@ -40,7 +40,8 @@ export type NavItemKey =
   | 'adminAi'
   | 'adminBanks'
   | 'adminSupport'
-  | 'adminFeatures';
+  | 'adminFeatures'
+  | 'adminCategories';
 
 export interface NavEntry {
   key: NavItemKey;
@@ -112,6 +113,7 @@ export const NAV_SECTIONS: ReadonlyArray<NavSection> = [
     items: [
       { key: 'adminAi', href: '/admin/settings/ai' },
       { key: 'adminBanks', href: '/admin/settings/banks' },
+      { key: 'adminCategories', href: '/admin/settings/categories' },
       { key: 'adminFeatures', href: '/admin/settings/features' },
     ],
   },

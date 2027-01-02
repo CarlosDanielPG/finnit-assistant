@@ -4,6 +4,7 @@ import {
   DEFAULT_CATEGORIES,
   INSTALLMENT_PAYMENTS_CATEGORY_KEY,
   LOAN_PAYMENTS_CATEGORY_KEY,
+  REQUIRED_CATEGORY_KEYS,
   catalogEntries,
   debtPaymentCategoryKey,
   syncCategoryCatalog,
@@ -143,6 +144,49 @@ describe('category catalog', () => {
     expect(prisma.category.create).not.toHaveBeenCalled();
     expect(prisma.category.update).not.toHaveBeenCalled();
     expect(prisma.categoryTranslation.upsert).not.toHaveBeenCalled();
+  });
+
+  it("leaves an admin's changes alone, and retires what is new under a retired one", async () => {
+    const prisma = mockDeep<PrismaClient>();
+    const ids = new Map(all.map((c, i) => [c.key, `id-${i}`]));
+    const edited = new Date('2027-01-01');
+    prisma.category.findMany.mockResolvedValue(
+      all
+        .filter((c) => c.key !== 'categories.food.groceries')
+        .map((c) => ({
+          id: ids.get(c.key)!,
+          key: c.key,
+          name: c.key === 'categories.food' ? 'Eating' : c.en,
+          parentId: c.parentKey ? ids.get(c.parentKey)! : null,
+          kind: c.kind,
+          icon: c.icon ?? null,
+          sortOrder: c.sortOrder,
+          isDefault: true,
+          retiredAt: c.key === 'categories.food' ? edited : null,
+          catalogEditedAt: c.key === 'categories.food' ? edited : null,
+          translations: [
+            {
+              locale: 'en',
+              name: c.key === 'categories.food' ? 'Eating' : c.en,
+            },
+            { locale: 'es', name: c.es },
+          ],
+        })) as never,
+    );
+    prisma.category.create.mockResolvedValue({ id: 'new' } as never);
+
+    await expect(syncCategoryCatalog(prisma)).resolves.toBe(1);
+    expect(prisma.category.update).not.toHaveBeenCalled();
+    expect(prisma.categoryTranslation.upsert).not.toHaveBeenCalled();
+    expect(prisma.category.create.mock.calls[0][0].data).toMatchObject({
+      key: 'categories.food.groceries',
+      retiredAt: edited,
+    });
+  });
+
+  it('only requires categories that exist', () => {
+    const keys = new Set(all.map((c) => c.key));
+    for (const key of REQUIRED_CATEGORY_KEYS) expect(keys).toContain(key);
   });
 
   it('files loan and installment payments under Loans & Debts', () => {

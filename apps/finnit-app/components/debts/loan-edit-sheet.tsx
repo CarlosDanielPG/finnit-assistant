@@ -19,6 +19,7 @@ import { Sheet, SheetBody } from '@finnit/ui-native/components/ui/sheet';
 import { Switch } from '@finnit/ui-native/components/ui/switch';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { useGql } from '@/lib/graphql/runner';
 import { useLocalizer } from '@/lib/i18n/i18n-provider';
 import { ContactSelect } from './contact-select';
@@ -54,11 +55,7 @@ export function LoanEditSheet({
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const categoryItems = React.useMemo(
     () =>
-      budgetCategoryOptions(categories, locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      toCategoryItems(budgetCategoryOptions(categories, locale), categories),
     [categories, locale],
   );
   const errorText = (code: LoanEditErrorCode | undefined) => (code ? t(`debts.loanEditValidation.${code}`) : undefined);

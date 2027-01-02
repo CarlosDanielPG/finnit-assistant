@@ -9,7 +9,15 @@ import {
   type ApiCardPeriod,
   type CardPeriodView,
 } from '../accounts/card-period';
-import { buildAccounts } from '../accounts/view';
+import {
+  buildAccounts,
+  creditUsedPercent,
+  withCreditUsage,
+} from '../accounts/view';
+import {
+  CREDIT_USAGE_FIELDS,
+  type ApiCreditUsage,
+} from '../accounts/credit-usage';
 import { toPageData } from '../categorize/api';
 import type {
   CategorizePageData,
@@ -104,7 +112,7 @@ export interface HistoryAccountCard {
 export const SPENDING_FIELDS =
   'transactionSpending(filters: $filters) { totalExpenses categoryBreakdown { categoryId categoryName amount } }';
 
-export const HISTORY_QUERY = `query History($first: Int!, $after: String, $filters: TransactionFilters, $reviewFilters: TransactionFilters, $cardId: ID!, $oneAccount: Boolean!) {
+export const HISTORY_QUERY = `query History($first: Int!, $after: String, $filters: TransactionFilters, $reviewFilters: TransactionFilters, $cardId: ID!, $usageId: String!, $oneAccount: Boolean!) {
   ${HISTORY_QUERY_FIELDS}
   review: transactions(first: 1, filters: $reviewFilters) { totalCount }
   accounts(first: 100) { edges { node { ${ACCOUNT_FIELDS} } } }
@@ -114,12 +122,14 @@ export const HISTORY_QUERY = `query History($first: Int!, $after: String, $filte
   pickable: categories { id name parentId key kind icon }
   ${TRANSFER_SUGGESTIONS_FIELDS}
   creditCardPeriod(accountId: $cardId) @include(if: $oneAccount) { ${CARD_PERIOD_FIELDS} }
+  creditUsage(accountId: $usageId) @include(if: $oneAccount) { ${CREDIT_USAGE_FIELDS} }
 }`;
 
 export interface HistoryResult {
   transactions: Connection<CategorizeTransaction>;
   review: { totalCount: number };
   creditCardPeriod?: ApiCardPeriod | null;
+  creditUsage?: ApiCreditUsage | null;
   pickable: EntryCategory[];
   transferSuggestions: Connection<ApiTransferSuggestion>;
   accounts: Connection<ApiAccount>;
@@ -162,6 +172,7 @@ export function historyVariables(
     // The chip counts what "Por clasificar" would show with the rest.
     reviewFilters: toApiFilters({ ...filters, review: true }),
     cardId: account ?? '',
+    usageId: account ?? '',
     oneAccount: account !== null,
   };
 }
@@ -175,8 +186,9 @@ function accountCard(
   const id = oneAccountOf(filters);
   const api = id ? data.accounts.edges.find((e) => e.node.id === id) : null;
   if (!api) return null;
-  const [summary] = buildAccounts([api.node], [], l, { showArchived: true });
-  if (!summary) return null;
+  const [built] = buildAccounts([api.node], [], l, { showArchived: true });
+  if (!built) return null;
+  const summary = withCreditUsage(built, data.creditUsage, l);
   const credit = summary.credit;
   const limit = credit?.limit ?? null;
   const period = data.creditCardPeriod ?? null;
@@ -193,10 +205,7 @@ function accountCard(
     limit:
       limit !== null ? formatMoney(limit, summary.currency, l.locale) : null,
     available: credit?.available ?? null,
-    usedPercent:
-      limit !== null && credit
-        ? Math.min(100, Math.max(0, Math.round((credit.owed / limit) * 100)))
-        : null,
+    usedPercent: creditUsedPercent(summary),
     period: period ? toCardPeriodView(period, today, l) : null,
     needsTerms: credit !== null && summary.statementDay === null,
     href: accountCardHref(summary.id),

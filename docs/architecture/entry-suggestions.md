@@ -49,6 +49,10 @@ A pending scheduled payment (recurring or loan) the expense may be paying, taken
 - Without an amount: the payment with the closest due date whose name or bank pattern appears in the typed text.
 - The currency isn't checked.
 
+### Names already used: `entryNames`
+
+`entryNames(type: TransactionType!): [String!]!` (JWT, same resolver and service) gives the names the user gave to their expenses or income of the last 365 days, most used first (300 at most): a movement's own name, its automatic name or, for one made by hand, its merchant. A bank's text nobody renamed isn't one, and neither are cancelled or private movements nor those with a private or PIN-protected automatic name. The form asks once per type and filters while typing with `matchingNames` (`@finnit/core/new-entry/entry-names`, four names, best match first); picking one is the same as typing it, so the suggestions above follow. Rules in `@finnit/rules/entry-names`; the device's resolver answers it offline. Mobile lists them under the field (`fields/name-field.tsx`), the web in a `datalist`.
+
 ### Shared rules and offline
 
 - The pure rules are in `@finnit/rules/entry-suggestion` (`sameMerchant`, `favouriteCategory`, `mostUsedAccount`, `aliasCategoryFor`, `entryPaymentMatch`), used by the API and the device.

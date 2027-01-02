@@ -1,12 +1,13 @@
 import * as React from 'react';
 import { useTranslations } from 'use-intl';
-import { Plus, Unlink } from 'lucide-react-native';
+import { Plus, Search, Unlink } from 'lucide-react-native';
 
 import {
   choiceKey,
   initialCardInstallmentChoice,
   linkCardInstallment,
   loadCardInstallmentLinkOptions,
+  searchInstallmentPlans,
   toCardInstallmentLinkView,
   unlinkCardInstallment,
   type ApiCardInstallmentLinkOptions,
@@ -16,10 +17,11 @@ import { dayKeyOf, shortDate } from '@finnit/core/finance/dates';
 import { formatMoney } from '@finnit/core/finance/money';
 import { transactionErrorMessage } from '@finnit/core/transaction-detail/api';
 import { linkErrorMessage } from '@finnit/core/transaction-detail/link-errors';
-import { TwScrollView, TwView } from '@finnit/ui-native/lib/tw';
+import { TwView } from '@finnit/ui-native/lib/tw';
 import { Badge } from '@finnit/ui-native/components/ui/badge';
 import { Button } from '@finnit/ui-native/components/ui/button';
-import { Sheet } from '@finnit/ui-native/components/ui/sheet';
+import { Input } from '@finnit/ui-native/components/ui/input';
+import { Sheet, SheetBody } from '@finnit/ui-native/components/ui/sheet';
 import { Text } from '@finnit/ui-native/components/ui/text';
 
 import { ChoiceRow } from '@/components/loan-links/choice-row';
@@ -61,6 +63,7 @@ export function LinkCardInstallmentSheet({
   const [picked, setPicked] = React.useState<CardInstallmentChoice | null>(
     null,
   );
+  const [query, setQuery] = React.useState('');
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -90,8 +93,10 @@ export function LinkCardInstallmentSheet({
     ? toCardInstallmentLinkView(options, transaction.currency, l)
     : null;
   const linked = options?.linked ?? null;
+  const plans = view ? searchInstallmentPlans(view.plans, query) : [];
   const pickedKey = picked ? choiceKey(picked) : null;
-  const pickedPlan = options?.plans.find((p) => p.debtId === picked?.debtId);
+  // Only what the search shows can be linked.
+  const pickedPlan = plans.find((p) => p.rows.some((r) => r.key === pickedKey));
 
   async function run(action: () => Promise<void>, message: string) {
     setSaving(true);
@@ -115,104 +120,120 @@ export function LinkCardInstallmentSheet({
         date: shortDate(dayKeyOf(transaction.txnDate), l.locale),
       })}
       closeLabel={l.t('common.close')}
-    >
-      {state.status === 'loading' ? (
-        <Text className="text-sm text-on-surface-variant">{t('loading')}</Text>
-      ) : null}
-      {state.status === 'error' ? (
-        <Text className="text-sm text-expense">{state.message}</Text>
-      ) : null}
-
-      {view?.linked && linked ? (
-        <TwView className="gap-3 rounded-2xl bg-track p-3">
-          <Text className="text-sm">{view.linked}</Text>
+      footer={
+        linked ? null : (
           <Button
-            variant="outline"
-            size="sm"
-            icon={Unlink}
-            label={t('unlink')}
-            disabled={saving}
+            label={t('submit')}
             onPress={() =>
-              void run(
-                () => unlinkCardInstallment(linked, gql),
-                t('unlinked', { name: linked.name }),
-              )
+              picked && pickedPlan
+                ? void run(
+                    () => linkCardInstallment(transaction.id, picked, gql),
+                    t('done', { name: pickedPlan.name }),
+                  )
+                : undefined
             }
+            disabled={saving || !pickedPlan}
+            className="w-full"
           />
-        </TwView>
-      ) : null}
+        )
+      }
+    >
+      <SheetBody>
+        {state.status === 'loading' ? (
+          <Text className="text-sm text-on-surface-variant">
+            {t('loading')}
+          </Text>
+        ) : null}
+        {state.status === 'error' ? (
+          <Text className="text-sm text-expense">{state.message}</Text>
+        ) : null}
 
-      {view && !linked ? (
-        <TwScrollView
-          keyboardShouldPersistTaps="handled"
-          style={{ maxHeight: 420 }}
-          contentContainerClassName="gap-4 pb-2"
-        >
-          {view.plans.length === 0 ? (
-            <Text className="text-sm text-on-surface-variant">
-              {t('empty')}
-            </Text>
-          ) : null}
-          {view.plans.map((plan) => (
-            <TwView key={plan.debtId} className="gap-2">
-              <TwView className="px-1">
-                <Text weight="bold" className="text-sm">
-                  {plan.name}
-                </Text>
-                <Text className="text-xs text-on-surface-variant">
-                  {plan.detail}
-                </Text>
-              </TwView>
-              {plan.note ? (
-                <Text className="px-1 text-xs text-on-surface-variant">
-                  {plan.note}
-                </Text>
-              ) : null}
-              {plan.rows.map((row) => (
-                <ChoiceRow
-                  key={row.key}
-                  selected={pickedKey === row.key}
-                  title={row.title}
-                  meta={row.meta}
-                  badges={
-                    row.proposed ? (
-                      <Badge label={t('proposed')} variant="brand" />
-                    ) : null
-                  }
-                  onPress={() => setPicked(row.choice)}
-                />
-              ))}
-            </TwView>
-          ))}
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={Plus}
-            label={t('create')}
-            disabled={saving}
-            onPress={onCreate}
-          />
-        </TwScrollView>
-      ) : null}
-
-      {error ? (
-        <Text className="mt-2 text-sm text-expense">{error}</Text>
-      ) : null}
-      {!linked ? (
-        <Button
-          label={t('submit')}
-          onPress={() =>
-            picked && pickedPlan
-              ? void run(
-                  () => linkCardInstallment(transaction.id, picked, gql),
-                  t('done', { name: pickedPlan.name }),
+        {view?.linked && linked ? (
+          <TwView className="gap-3 rounded-2xl bg-track p-3">
+            <Text className="text-sm">{view.linked}</Text>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={Unlink}
+              label={t('unlink')}
+              disabled={saving}
+              onPress={() =>
+                void run(
+                  () => unlinkCardInstallment(linked, gql),
+                  t('unlinked', { name: linked.name }),
                 )
-              : undefined
-          }
-          disabled={saving || !picked}
-          className="mt-3 w-full"
-        />
-      ) : null}
+              }
+            />
+          </TwView>
+        ) : null}
+
+        {view && !linked ? (
+          <TwView className="gap-4 pb-2">
+            {view.plans.length === 0 ? (
+              <Text className="text-sm text-on-surface-variant">
+                {t('empty')}
+              </Text>
+            ) : (
+              <Input
+                icon={Search}
+                placeholder={t('search')}
+                accessibilityLabel={t('search')}
+                value={query}
+                onChangeText={setQuery}
+                returnKeyType="search"
+              />
+            )}
+            {view.plans.length > 0 && plans.length === 0 ? (
+              <Text className="text-sm text-on-surface-variant">
+                {t('noResults')}
+              </Text>
+            ) : null}
+            {plans.map((plan) => (
+              <TwView key={plan.debtId} className="gap-2">
+                <TwView className="px-1">
+                  <Text weight="bold" className="text-sm">
+                    {plan.name}
+                  </Text>
+                  <Text className="text-xs text-on-surface-variant">
+                    {plan.detail}
+                  </Text>
+                </TwView>
+                {plan.note ? (
+                  <Text className="px-1 text-xs text-on-surface-variant">
+                    {plan.note}
+                  </Text>
+                ) : null}
+                {plan.rows.map((row) => (
+                  <ChoiceRow
+                    key={row.key}
+                    selected={pickedKey === row.key}
+                    title={row.title}
+                    meta={row.meta}
+                    badges={
+                      row.proposed ? (
+                        <Badge label={t('proposed')} variant="brand" />
+                      ) : null
+                    }
+                    onPress={() => setPicked(row.choice)}
+                  />
+                ))}
+              </TwView>
+            ))}
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={Plus}
+              label={t('create')}
+              disabled={saving}
+              onPress={onCreate}
+            />
+          </TwView>
+        ) : null}
+
+        {error ? (
+          <Text className="mt-2 text-sm text-expense">{error}</Text>
+        ) : null}
+      </SheetBody>
     </Sheet>
   );
 }

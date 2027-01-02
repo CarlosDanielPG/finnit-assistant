@@ -70,6 +70,32 @@ updated_at | timestamptz | ✔ | Update | —
 
 ---
 
+## Table: `CardPeriodDates`
+A card period whose dates the user changed. Without a row, the period follows the card's days.
+
+Field | Type | Req | Description | Notes
+---|---|---|---|---
+id | text | ✔ | `<accountId>#<month>` | PK, the same on the API and the devices
+accountId | uuid | ✔ | Credit card | FK→CreditCardTerms.accountId, cascade; unique with month
+month | varchar(7) | ✔ | The period's place in the card's sequence | `YYYY-MM`, the month its cut-off normally falls in
+statementDate | date | ✔ | Its cut-off | —
+paymentDueDate | date | ✔ | Its last day to pay | After the cut-off (check)
+
+---
+
+## Table: `CardPastTerms`
+The days a card had before some period, kept when they change "from this period on".
+
+Field | Type | Req | Description | Notes
+---|---|---|---|---
+id | text | ✔ | `<accountId>#<untilMonth>` | PK
+accountId | uuid | ✔ | Credit card | FK→CreditCardTerms.accountId, cascade; unique with untilMonth
+untilMonth | varchar(7) | ✔ | First period the days no longer apply to | `YYYY-MM`, exclusive
+statementDay | int2 | ✔ | Cut-off day then | 1–31
+paymentDueDay | int2 | ✔ | Payment day then | 1–31
+
+---
+
 ## Table: `category`
 Field | Type | Req | Description | Notes
 ---|---|---|---|---
@@ -77,7 +103,9 @@ id | uuid | ✔ | Category identifier | PK
 user_id | uuid | — | Owner (null if default) | FK→user.id, allows global
 parent_id | uuid | — | Parent category | FK→category.id
 name | text | ✔ | Category name | —
-is_default | boolean | ✔ | Default category marker | Read-only for system
+is_default | boolean | ✔ | Default category marker | Only admins change these rows
+retired_at | timestamp | — | When an admin retired it from the catalog: no longer offered, kept by what uses it | Catalog rows only (check constraint)
+catalog_edited_at | timestamp | — | When an admin last changed it: the start-up sync with `default-categories.ts` skips it | Catalog rows only (check constraint); not synced to devices
 sort_order | int2 | — | Suggested order | UI
 created_at | timestamptz | ✔ | Creation | —
 

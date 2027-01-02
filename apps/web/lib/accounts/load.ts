@@ -41,9 +41,20 @@ import {
 } from '@finnit/core/accounts/request';
 import {
   buildCreditUsageView,
+  creditUsagesOf,
+  creditUsagesRequest,
   type ApiCreditUsage,
   type CreditUsageView,
 } from '@finnit/core/accounts/credit-usage';
+import {
+  buildCardPayment,
+  type CardPaymentView,
+} from '@finnit/core/accounts/card-pay';
+import {
+  CARD_PERIODS_PAGE,
+  CARD_PERIODS_QUERY,
+  type CardPeriodsResult,
+} from '@finnit/core/accounts/card-period';
 import {
   buildAccountBalanceList,
   type AccountBalanceGroup,
@@ -51,6 +62,7 @@ import {
 import {
   buildAccountDetail,
   buildAccounts,
+  withCreditUsage,
   type AccountDetail,
   type AccountSummary,
   type BankConnectionInfo,
@@ -74,6 +86,8 @@ export interface AccountsData {
   timeline: BalanceTimeline | null;
   /** A credit card's credit used, one-off vs in installments. */
   creditUsage: CreditUsageView | null;
+  /** A credit card's "Por pagar": how much and by when. */
+  payment: CardPaymentView | null;
   showArchived: boolean;
   archivedCount: number;
   /** Every account name the user has (archived too): names are unique. */
@@ -128,12 +142,13 @@ export async function loadAccounts({
       detail: null,
       timeline: null,
       creditUsage: null,
+      payment: null,
       overview,
     };
   }
   const month = monthOf(today);
 
-  const [detail, summary] = await Promise.all([
+  const [detail, summary, periods] = await Promise.all([
     serverGraphql<{
       recent: Connection<ApiTransaction>;
       categories: ApiCategory[];
@@ -155,6 +170,13 @@ export async function loadAccounts({
           creditUsage: ApiCreditUsage | null;
         }>(CARD_SUMMARY_QUERY, { accountId: card.id, ...month })
       : Promise.resolve(null),
+    card.type === 'credit' && !card.archived
+      ? serverGraphql<CardPeriodsResult>(CARD_PERIODS_QUERY, {
+          accountId: card.id,
+          first: CARD_PERIODS_PAGE,
+          after: null,
+        })
+      : Promise.resolve(null),
   ]);
 
   const categories = indexCategories(detail.categories);
@@ -167,13 +189,20 @@ export async function loadAccounts({
       card.credit?.limit ?? null,
       l,
     ),
+    payment: periods
+      ? buildCardPayment(
+          periods.creditCardPeriods.edges.map((e) => e.node),
+          today,
+          l,
+        )
+      : null,
     timeline: buildBalanceTimeline(
       detail.accountBalanceHistory,
       { day, today, isCredit: card.type === 'credit' },
       l,
     ),
     detail: buildAccountDetail(
-      card,
+      withCreditUsage(card, summary?.creditUsage, l),
       {
         today,
         recent: detail.recent.edges.map((e) =>
@@ -201,12 +230,26 @@ async function loadOverview(
   },
   l: Localizer,
 ): Promise<OverviewData> {
-  const data = await serverGraphql<{
-    accountsBalanceHistory: ApiAllBalanceHistory;
-  }>(OVERVIEW_HISTORY_QUERY, {
-    historyFrom: startOfDayIso(window.from),
-    historyTo: startOfDayIso(window.to),
-  });
+  const cardIds = accounts
+    .filter((a) => a.type === 'credit' && !a.archived)
+    .map((a) => a.id);
+  const usages = creditUsagesRequest(cardIds);
+  const [data, usageData] = await Promise.all([
+    serverGraphql<{ accountsBalanceHistory: ApiAllBalanceHistory }>(
+      OVERVIEW_HISTORY_QUERY,
+      {
+        historyFrom: startOfDayIso(window.from),
+        historyTo: startOfDayIso(window.to),
+      },
+    ),
+    cardIds.length > 0
+      ? serverGraphql<Record<string, ApiCreditUsage | null>>(
+          usages.query,
+          usages.variables,
+        )
+      : Promise.resolve(null),
+  ]);
+  const byCard = creditUsagesOf(cardIds, usageData);
   const currency = data.accountsBalanceHistory.currency;
   return {
     timeline: buildOverviewTimeline(
@@ -220,6 +263,10 @@ async function loadOverview(
       },
       l,
     ),
-    balances: buildAccountBalanceList(accounts, today, l),
+    balances: buildAccountBalanceList(
+      accounts.map((a) => withCreditUsage(a, byCard.get(a.id), l)),
+      today,
+      l,
+    ),
   };
 }

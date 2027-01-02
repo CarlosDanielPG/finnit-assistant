@@ -14,6 +14,7 @@ import { Select } from '@finnit/ui-native/components/ui/select';
 import { Text } from '@finnit/ui-native/components/ui/text';
 import { Textarea } from '@finnit/ui-native/components/ui/textarea';
 
+import { toCategoryItems } from '@/lib/categories/category-options';
 import { useLocale } from '@/lib/i18n/i18n-provider';
 
 import { NONE, type ExpenseFormSectionProps } from './types';
@@ -36,18 +37,17 @@ export function LinkFields({
   const accountItems = React.useMemo(
     () => [
       { value: NONE, label: tf('accountPlaceholder') },
-      ...accountOptions(accounts).map(({ value, label }) => ({ value, label })),
+      ...accountOptions(accounts),
     ],
     [accounts, tf],
   );
   const categoryItems = React.useMemo(
     () => [
       { value: NONE, label: tf('categoryPlaceholder') },
-      ...categoryOptions(categories, 'expense', locale).map((o) => ({
-        value: o.value,
-        label: o.label,
-        hint: o.group && o.group !== o.label ? o.group : undefined,
-      })),
+      ...toCategoryItems(
+        categoryOptions(categories, 'expense', locale),
+        categories,
+      ),
     ],
     [categories, locale, tf],
   );

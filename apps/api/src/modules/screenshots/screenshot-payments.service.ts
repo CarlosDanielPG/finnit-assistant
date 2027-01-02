@@ -25,7 +25,12 @@ import { RecurringExpensesService } from '../recurring-expenses/recurring-expens
 import { DEBIT_KINDS } from '../statements/parsing/parsed-statement';
 import { occurrenceRef } from '../sync/handlers/refs';
 import type { ScreenshotLinePayment } from './dto/screenshot.dto';
-import { lineRawOf, mayPropose, type LineRaw } from './screenshot-line-raw';
+import {
+  lineNameOf,
+  lineRawOf,
+  mayPropose,
+  type LineRaw,
+} from './screenshot-line-raw';
 
 /** upcomingPayments' longest range. */
 const MAX_RANGE_DAYS = 400;
@@ -116,7 +121,10 @@ export class ScreenshotPaymentsService {
             {
               date: line.date,
               amount: Number(line.amount),
-              text: line.merchant ?? line.description ?? '',
+              // The user's name and the bank's text: either may name it.
+              text: [lineNameOf(line), line.merchant ?? line.description]
+                .filter(Boolean)
+                .join(' '),
             },
             open,
           );

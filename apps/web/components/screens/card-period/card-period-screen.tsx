@@ -1,15 +1,19 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { Tabs, TabsContent } from '@finnit/ui/components/ui/tabs';
 
 import { CardPeriodSummary } from '@/components/accounts/card-period-summary';
+import { PeriodDatesDialog } from '@/components/accounts/period-dates-dialog';
 import { PageHeader } from '@/components/page-header';
 import { useStickyTops } from '@/components/sticky/use-sticky-tops';
 import { useUrlTab } from '@/components/use-url-tab';
 import type { CardPeriodData } from '@/lib/accounts/card-period-load';
+import { cardPeriodHref } from '@finnit/core/accounts/card-period';
+import { periodDatesTarget } from '@finnit/core/accounts/card-period-dates';
 import { CARD_PERIOD_TABS } from '@finnit/core/accounts/card-period-tabs';
 import { PeriodToolbar } from './components/period-toolbar';
 import { InstallmentsTab } from './tabs/installments-tab';
@@ -34,6 +38,13 @@ export function CardPeriodScreen({ data }: { data: CardPeriodData }) {
   const root = React.useRef<HTMLDivElement>(null);
   useStickyTops(root);
   const [tab, changeTab] = useUrlTab(CARD_PERIOD_TABS);
+  const router = useRouter();
+  const [changingDates, setChangingDates] = React.useState(false);
+  const datesTarget = periodDatesTarget(
+    data.period,
+    data.accountId,
+    data.terms,
+  );
   return (
     <div ref={root} className="flex flex-col gap-6">
       <PageHeader
@@ -49,6 +60,9 @@ export function CardPeriodScreen({ data }: { data: CardPeriodData }) {
             period={data.period}
             compact
             payLabel={t('cards.period.payThis')}
+            onChangeDates={
+              datesTarget ? () => setChangingDates(true) : undefined
+            }
           />
         </div>
         <Tabs value={tab} onValueChange={changeTab} className="min-w-0 gap-4">
@@ -64,6 +78,22 @@ export function CardPeriodScreen({ data }: { data: CardPeriodData }) {
           </TabsContent>
         </Tabs>
       </div>
+      {changingDates && datesTarget ? (
+        <PeriodDatesDialog
+          target={datesTarget}
+          onClose={() => setChangingDates(false)}
+          onSaved={(next) => {
+            setChangingDates(false);
+            // The page is keyed by the cut-off.
+            if (next !== data.period.statementDay) {
+              router.replace(
+                `${cardPeriodHref(data.accountId, next)}${window.location.search}`,
+              );
+            }
+            router.refresh();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

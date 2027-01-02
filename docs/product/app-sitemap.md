@@ -828,12 +828,12 @@ The first mapping found these gaps; all of them were worked on the same day, on 
   1. "Pago de {name}" / "Pago del préstamo {name}" band, when the expense pays a scheduled payment. For loans it adds "Se registra como pago del préstamo: el comercio será el del préstamo."
   2. Receipt check banner "Revisa los campos marcados antes de guardar.". Fields that need checking get an amber outline.
   3. "Monto": calculator keypad (+ − × ÷ =, "Listo" jumps to the name), in the account's currency.
-  4. "Comercio o concepto" (placeholder "Ej. Oxxo, renta, súper") or "Origen o concepto" (placeholder "Ej. Nómina, venta, reembolso"). Can show "Parece el pago de {payment}" with "No es este pago".
+  4. "Comercio o concepto" (placeholder "Ej. Oxxo, renta, súper") or "Origen o concepto" (placeholder "Ej. Nómina, venta, reembolso"). While typing, up to four names already used show under it; tapping one writes it. Can show "Parece el pago de {payment}" with "No es este pago".
   5. "Categoría (opcional)", searchable. Hint "Sugerida según tus movimientos anteriores." or "Sugerida por IA: revísala antes de guardar."
   6. "Cuenta". Hint "Sugerida: la que más usas con este comercio."
   7. "Fecha" (no future dates).
-  8. "Nota (opcional)".
-  9. "Avanzado" collapsible (expenses only, when there are payable payments or it's locked): select "Es el pago de…" with "Ninguno", plus a hint, or "Viene del pago que estás registrando." when locked.
+  8. "Nota (opcional)": several lines, up to 1,000 characters.
+  9. "Avanzado" collapsible (expenses only, when there are payable payments or it's locked): select "Es el pago de…" with "Ninguno" and a search ("Buscar pago: «netflix dic»"), plus a hint, or "Viene del pago que estás registrando." when locked.
   10. Error text.
   11. Footer: "Registrar gasto" / "Registrar ingreso" ("Revisando…" / "Guardando…").
 - **Actions:**
@@ -862,7 +862,7 @@ The first mapping found these gaps; all of them were worked on the same day, on 
   3. "Hacia" (placeholder "Cuenta o tarjeta de destino"; only cards in card-payment mode) with "Debes: {amount}" for cards.
   4. Hint: the card-payment box "Es un pago de tarjeta: …" or the text "Para pagar una tarjeta de crédito, elígela como destino."
   5. "Fecha". If it's after the card's due date: "Esta fecha es después de la fecha límite ({date}): el pago contará para el siguiente periodo."
-  6. "Descripción (opcional)".
+  6. "Descripción (opcional)": several lines, up to 1,000 characters.
   7. "Ya existe en {account}" boxes per side, when a matching recorded movement exists: "Usar este movimiento: …" rows plus "Crear uno nuevo", with the hint.
   8. Error text.
   9. Footer: "Registrar transferencia" / "Registrar pago".
@@ -1043,6 +1043,7 @@ The first mapping found these gaps; all of them were worked on the same day, on 
   - "Tarda unos segundos. Puedes salir y volver después." while processing; polls every 3 s.
   - Server error message, when any.
   - "Resumen del estado" card with the fact rows.
+  - "Este estado trae otras fechas" card, when its cut-off isn't its period's: "Cambiar fechas" (the sheet of the card period, filled in) or "Dejar las del periodo", which stops asking.
   - "Cuadre" card: "Los movimientos cuadran con el saldo al corte." or the mismatch warning.
   - "Movimientos ({n})" card:
     - "No hay movimientos extraídos." when empty
@@ -1211,7 +1212,7 @@ The first mapping found these gaps; all of them were worked on the same day, on 
 - **Purpose:** One billing cycle: its charges, the payments to it, and the installments it bills.
 - **Contents:**
   - Title "Periodo {range}" (fallback "Movimientos"); back arrow.
-  - **Fixed under the header:** the compact cycle summary (status, headline, progress, split box, interest hint) with "Pagar este periodo" and "Registrar intereses". Then segmented tabs "Gastos" / "Pagos al periodo" / "Pagos a meses" (`?tab=`: `movements` / `payments` / `installments`).
+  - **Fixed under the header:** the compact cycle summary (status, headline, progress, split box, interest hint) with "Pagar este periodo", "Registrar intereses" and "Cambiar fechas" ("· Fechas propias" next to the range when the period has its own). Then segmented tabs "Gastos" / "Pagos al periodo" / "Pagos a meses" (`?tab=`: `movements` / `payments` / `installments`).
   - **Gastos:**
     - figures "Gastos" (count) and "Total cargado" (red)
     - day groups with sticky pill headings and history-style rows (with AI suggestion pills)
@@ -1229,6 +1230,7 @@ The first mapping found these gaps; all of them were worked on the same day, on 
 - **Actions:**
   - "Pagar este periodo" → `/new-entry` transfer prefilled.
   - "Registrar intereses" → `/new-entry` expense prefilled.
+  - "Cambiar fechas" → sheet (`components/accounts/period-dates-sheet.tsx`): "Corte", "Fecha límite de pago", "Solo este periodo" / "Este y los siguientes", "Guardar fechas" and, with own dates, "Volver a las fechas normales". Dates that overlap another period are refused in place. Works offline.
   - Rows open the movement detail.
   - Plan rows open `/planning/debts/[id]`.
   - "Ver todos en el historial" opens Historial.

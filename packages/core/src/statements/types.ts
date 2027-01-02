@@ -1,3 +1,5 @@
+import type { ApiAccount } from '../finance/types';
+
 /**
  * Card statements (feature 13) as the Finnit API returns them: an import
  * (one uploaded PDF) and its extracted lines.
@@ -99,10 +101,12 @@ export interface StatementAccount {
     bank?: string | null;
     last4?: string | null;
   } | null;
+  /** Credit cards: to tell when a statement's cut-off isn't its period's. */
+  creditCardTerms?: ApiAccount['creditCardTerms'];
 }
 
 export const STATEMENT_ACCOUNT_FIELDS =
-  'id name type currency archived metadata { nickname bank last4 }';
+  'id name type currency archived metadata { nickname bank last4 } creditCardTerms { statementDay paymentDueDay periods { month statementDate paymentDueDate } past { untilMonth statementDay paymentDueDay } }';
 
 /** A category for the line picker (key orders the income group). */
 export interface StatementCategory {

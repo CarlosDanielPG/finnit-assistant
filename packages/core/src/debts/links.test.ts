@@ -9,6 +9,7 @@ import {
   buildLinkOptionsView,
   linkLoanPayment,
   loadLoanExpenseCandidates,
+  searchLoanPayments,
   unlinkLoanPayment,
   type ApiLoanLinkOptions,
 } from './links';
@@ -70,6 +71,16 @@ describe('loan links: from the movement', () => {
       ],
     );
     assert.equal(view.loans[0]!.payments[1]!.amountLabel, '$990.19');
+  });
+
+  it('searches the payments of every loan by loose words', () => {
+    const view = buildLinkOptionsView(options, es);
+    const search = (query: string) =>
+      searchLoanPayments(view, query).map((r) => r.payment.occurrenceId);
+    assert.deepEqual(search('didi nov'), ['o2']);
+    assert.deepEqual(search('nov'), ['o2', 'k1']);
+    assert.deepEqual(search('kubo 1500'), ['k1']);
+    assert.deepEqual(search('kubo dic'), []);
   });
 
   it('without a suggestion, picks nothing unless there is one loan', () => {
