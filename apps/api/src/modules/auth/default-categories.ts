@@ -37,11 +37,12 @@ const expense = CategoryKind.expense;
 
 /**
  * The global category catalog: one shared set of categories (userId null,
- * isDefault) that every user sees and nobody edits; users hide the ones
- * they don't use and add their own. CategoryCatalogService upserts it by
- * key when the API starts, so curating it means editing this list: keys
- * never change or go away (movements point at them), names, icons, order
- * and parent can. A key's parent is the entry it is listed under, which is
+ * isDefault) that every user sees and no user edits; users hide the ones
+ * they don't use and add their own. CategoryCatalogService upserts this
+ * list by key when the API starts: keys never change or go away (movements
+ * point at them), names, icons, order and parent can. Admins also manage
+ * the catalog in the web panel (CatalogAdminService): a row they changed
+ * (`catalogEditedAt`) is theirs, and this list no longer touches it. A key's parent is the entry it is listed under, which is
  * why `categories.bills.home_insurance` lives under Housing.
  */
 export const DEFAULT_CATEGORIES: DefaultCategory[] = [
@@ -360,8 +361,9 @@ export function catalogEntries(): Array<
 }
 
 /**
- * Creates or updates the global catalog (by key); never deletes. Idempotent,
- * so it runs on every start. Returns how many rows it created.
+ * Creates or updates the global catalog (by key); never deletes, and never
+ * touches what an admin changed. Idempotent, so it runs on every start.
+ * Returns how many rows it created.
  */
 export async function syncCategoryCatalog(
   prisma: PrismaClientLike,
@@ -377,6 +379,8 @@ export async function syncCategoryCatalog(
       icon: true,
       sortOrder: true,
       isDefault: true,
+      retiredAt: true,
+      catalogEditedAt: true,
       translations: { select: { locale: true, name: true } },
     },
   });
@@ -397,9 +401,14 @@ export async function syncCategoryCatalog(
     };
     const row = byKey.get(entry.key);
     if (!row) {
+      // A new entry under a category an admin retired starts retired too.
+      const retiredAt = entry.parentKey
+        ? (byKey.get(entry.parentKey)?.retiredAt ?? null)
+        : null;
       const createdRow = await prisma.category.create({
         data: {
           ...data,
+          retiredAt,
           userId: null,
           key: entry.key,
           translations: {
@@ -413,6 +422,8 @@ export async function syncCategoryCatalog(
       });
       byKey.set(entry.key, {
         ...data,
+        retiredAt,
+        catalogEditedAt: null,
         id: createdRow.id,
         key: entry.key,
         translations: [
@@ -424,6 +435,7 @@ export async function syncCategoryCatalog(
       continue;
     }
 
+    if (row.catalogEditedAt) continue;
     const changed =
       row.name !== data.name ||
       row.parentId !== data.parentId ||
@@ -469,6 +481,19 @@ export function debtPaymentCategoryKey(kind: 'loan' | 'installment'): string {
     ? INSTALLMENT_PAYMENTS_CATEGORY_KEY
     : LOAN_PAYMENTS_CATEGORY_KEY;
 }
+
+/**
+ * Entries the code files things under (loan payments, card interest,
+ * movements without a category, the income group): admins can rename them
+ * but not retire them.
+ */
+export const REQUIRED_CATEGORY_KEYS: ReadonlySet<string> = new Set([
+  LOAN_PAYMENTS_CATEGORY_KEY,
+  INSTALLMENT_PAYMENTS_CATEGORY_KEY,
+  'categories.fees.interest',
+  'categories.uncategorized',
+  'categories.income',
+]);
 
 /** The global catalog category with that key. */
 export async function defaultCategoryId(

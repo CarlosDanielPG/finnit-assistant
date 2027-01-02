@@ -82,7 +82,8 @@
       "adminAi": "Artificial intelligence",
       "adminBanks": "Banks",
       "adminSupport": "Support",
-      "payments": "Payments"
+      "payments": "Payments",
+      "adminCategories": "Categories"
     },
     "short": {
       "dashboard": "Home",
@@ -133,7 +134,8 @@
     "adminSupport": "Support requests",
     "adminFeatures": "Features",
     "advisor": "Advisor",
-    "payments": "Payments"
+    "payments": "Payments",
+    "adminCategories": "Categories"
   },
   "newEntry": {
     "title": "New transaction",
@@ -3583,7 +3585,11 @@
       "forbidden": "You don't have permission to do this.",
       "conflict": "It already exists.",
       "invalid": "Check the details and try again.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "categoryExists": "The catalog already has a category with that name (it may be retired).",
+      "categoryRequired": "Finnit needs this category: it can't be retired.",
+      "categoryHasChildren": "It has subcategories (the catalog's or a user's), so it can't become one.",
+      "categoryParentRetired": "That main category is retired."
     },
     "waitlist": {
       "summary": "{count, plural, =0 {No one has joined yet.} one {# person on the waitlist.} other {# people on the waitlist.}}",
@@ -3642,6 +3648,44 @@
       "offNotice": "While it is off, users see a notice in Connected banks.",
       "lastChange": "Last change: {date} by {name}",
       "lastChangeNoName": "Last change: {date}"
+    },
+    "catalog": {
+      "description": "The catalog every user of this environment shares. Each change reaches everyone: on the web right away, in the app on its next sync. Users' own categories don't show here.",
+      "create": "New category",
+      "showRetired": "Show retired",
+      "retired": "Retired",
+      "required": "Required",
+      "requiredHint": "Finnit files movements here on its own: you can edit it, but not retire it.",
+      "movements": "{count, plural, =0 {No movements} one {# movement} other {# movements}}",
+      "empty": "No categories.",
+      "actions": {
+        "menu": "Actions for {name}",
+        "edit": "Edit",
+        "up": "Move up",
+        "down": "Move down",
+        "retire": "Retire",
+        "restore": "Restore"
+      },
+      "retireDialog": {
+        "title": "Retire “{name}”?",
+        "description": "Nobody will be able to pick it and it will no longer be suggested. What already uses it ({count, plural, =0 {no movements} one {# movement} other {# movements}}) keeps it, and so do budgets, rules and recurring payments. You can restore it later.",
+        "withChildren": "Nobody will be able to pick it or its subcategories, and they will no longer be suggested. What already uses them ({count, plural, =0 {no movements} one {# movement} other {# movements}}) keeps them, and so do budgets, rules and recurring payments. You can restore them later."
+      },
+      "form": {
+        "createTitle": "New catalog category",
+        "editTitle": "Edit catalog category",
+        "description": "Every user will see it, each in their language.",
+        "nameEs": "Name in Spanish",
+        "nameEn": "Name in English",
+        "kindFixed": "The type can't change once it's created."
+      },
+      "toasts": {
+        "created": "Category created for everyone",
+        "saved": "Category saved",
+        "retired": "Category retired",
+        "restored": "Category restored",
+        "failed": "The category couldn't be changed"
+      }
     }
   },
   "ui": {

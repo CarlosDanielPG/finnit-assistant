@@ -25,7 +25,8 @@ export function categoriesVariables(today: DayKey) {
 
 export function categoriesData(data: CategoriesResult): CategoriesData {
   return {
-    categories: data.categories,
+    // Retired ones are gone for the user: there is nothing to show or hide.
+    categories: data.categories.filter((c) => !c.retired),
     usage: Object.fromEntries(data.categoryUsage.map((u) => [u.categoryId, u.transactionCount])),
   };
 }

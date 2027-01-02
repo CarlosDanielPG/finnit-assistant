@@ -11,7 +11,10 @@ export interface SettingsCategory {
   sortOrder: number | null;
   /** Catalog category (shared, read-only). */
   isDefault: boolean;
+  /** Left out of the pickers: the user hid it, or an admin retired it. */
   hidden: boolean;
+  /** An admin retired it from the catalog. */
+  retired?: boolean | null;
   editable: boolean;
   /** Left out of income/expense totals, reports and charts. */
   excludeFromTotals: boolean;
@@ -20,7 +23,7 @@ export interface SettingsCategory {
 export type CategoryKind = 'expense' | 'income';
 
 export const SETTINGS_CATEGORY_FIELDS =
-  'id version name parentId key kind icon sortOrder isDefault hidden editable excludeFromTotals';
+  'id version name parentId key kind icon sortOrder isDefault hidden retired editable excludeFromTotals';
 
 export const CATEGORY_KINDS: ReadonlyArray<CategoryKind> = [
   'expense',

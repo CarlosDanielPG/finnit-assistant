@@ -55,7 +55,10 @@ describe('nav sections', () => {
         ['transactions', ['history', 'payments', 'statements']],
         ['planning', ['budgets', 'debts', 'goals', 'simulator']],
         ['users', ['adminUsers', 'waitlist']],
-        ['system', ['adminAi', 'adminBanks', 'adminFeatures']],
+        [
+          'system',
+          ['adminAi', 'adminBanks', 'adminCategories', 'adminFeatures'],
+        ],
       ],
     );
     for (const group of groups) assert.ok(group.icon, group.key);

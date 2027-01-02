@@ -131,6 +131,8 @@ export const mockCategoryData: Category = {
   color: null,
   sortOrder: 1,
   excludeFromTotals: false,
+  retiredAt: null,
+  catalogEditedAt: null,
   createdAt: new Date('2024-01-01'),
 };
 

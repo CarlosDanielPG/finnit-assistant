@@ -4,7 +4,8 @@ import { syncCategoryCatalog } from '../auth/default-categories';
 
 /**
  * Keeps the global category catalog in step with default-categories.ts on
- * every start (creates and updates by key, never deletes).
+ * every start (creates and updates by key, never deletes, and leaves what
+ * an admin changed as it is).
  */
 @Injectable()
 export class CategoryCatalogService implements OnApplicationBootstrap {

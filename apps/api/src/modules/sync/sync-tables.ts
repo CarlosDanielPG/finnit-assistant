@@ -59,7 +59,8 @@ export const SYNC_TABLES: SyncTableConfig[] = [
       'version', r."version", 'updatedAt', r."updatedAt")`,
   },
   {
-    ...self('Category'),
+    // When an admin touched the catalog is nobody else's business.
+    ...self('Category', 'catalogEditedAt'),
     includesGlobal: true,
   },
   {

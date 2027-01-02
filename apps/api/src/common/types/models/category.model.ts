@@ -48,7 +48,7 @@ export class Category {
 
   @Field({
     description:
-      'Part of the global catalog: shared by every user, nobody edits it (users hide it)',
+      'Part of the global catalog: shared by every user, only admins edit it (users hide it)',
   })
   isDefault: boolean;
 
@@ -72,6 +72,13 @@ export class Category {
       "The user's own category left out of income/expense totals, reports and charts (its movements stay in the history and move balances)",
   })
   excludeFromTotals: boolean;
+
+  @Field(() => Boolean, {
+    nullable: true,
+    description:
+      'An admin retired it from the catalog: no longer offered, kept by what already uses it. Only the category queries answer it',
+  })
+  retired?: boolean;
 
   @Field({ nullable: true })
   userId?: string;

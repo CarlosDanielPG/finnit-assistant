@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { CREATE_ALIAS_MUTATION, DELETE_ALIAS_MUTATION, PREVIEW_ALIAS_QUERY } from '../aliases/api';
 import { ALIASES_QUERY } from '../aliases/request';
 import { CREATE_CATEGORY_MUTATION, DELETE_CATEGORY_MUTATION, HIDE_CATEGORY_MUTATION, SHOW_CATEGORY_MUTATION, UPDATE_CATEGORY_MUTATION } from '../categories/api';
-import { CATEGORIES_QUERY } from '../categories/request';
+import { CATEGORIES_QUERY, categoriesData, type CategoriesResult } from '../categories/request';
 import { CONTACTS_QUERY, CREATE_CONTACT_MUTATION } from '../contacts/api';
 import { CREATE_TRANSACTION_MUTATION } from '../new-entry/graphql';
 import { pullChanges, type SyncTransport } from './engine';
@@ -87,6 +87,20 @@ const rows = [
 ];
 
 describe('offline categories', () => {
+  it('stops offering what an admin retired, which keeps its movements', async () => {
+    const store = await seeded([...rows, category('old', 'Vieja', { retiredAt: day('2026-11-20') })]);
+    const offered = await run(store, 'query Offered { categories { id } }');
+    assert.equal(offered.categories.some((c: { id: string }) => c.id === 'old'), false);
+    const variables = { from: day('2026-11-01'), to: '2026-11-30T23:59:59.999Z' };
+    const data = (await run(store, CATEGORIES_QUERY, variables)) as unknown as CategoriesResult;
+    const old = data.categories.find((c) => c.id === 'old');
+    assert.deepEqual([old?.name, old?.hidden, old?.retired], ['Vieja', true, true]);
+    // The settings screen has nothing to show or hide there.
+    assert.equal(categoriesData(data).categories.some((c) => c.id === 'old'), false);
+    // Its name is free again for the user.
+    await run(store, CREATE_CATEGORY_MUTATION, { input: { name: 'Vieja', kind: 'expense' } });
+  });
+
   it('answers the categories screen and hides, shows, creates, renames and deletes on the device', async () => {
     const store = await seeded(rows);
     const variables = { from: day('2026-11-01'), to: '2026-11-30T23:59:59.999Z' };

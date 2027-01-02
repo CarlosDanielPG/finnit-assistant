@@ -1123,6 +1123,33 @@ type CashFlowProjection {
   projectedBalance: Float!
 }
 
+"""A category of the global catalog, as the admin panel edits it"""
+type CatalogCategory {
+  icon: String
+  id: ID!
+  kind: CategoryKind!
+  nameEn: String!
+  nameEs: String!
+  parentId: String
+
+  """
+  The app files things under it (or under one of its subcategories): it cannot be retired
+  """
+  required: Boolean!
+
+  """No longer offered; what already uses it keeps it"""
+  retired: Boolean!
+
+  """Every user's movements with it"""
+  transactionCount: Int!
+}
+
+"""One place before or after among its siblings"""
+enum CatalogMove {
+  down
+  up
+}
+
 type Category {
   children: [Category!]
 
@@ -1138,7 +1165,7 @@ type Category {
   """
   excludeFromTotals: Boolean!
 
-  """Whether the user hid it from their pickers"""
+  """Left out of the pickers: the user hid it, or an admin retired it"""
   hidden: Boolean!
 
   """Icon key the clients know; null: the parent's, or by name"""
@@ -1146,7 +1173,7 @@ type Category {
   id: String!
 
   """
-  Part of the global catalog: shared by every user, nobody edits it (users hide it)
+  Part of the global catalog: shared by every user, only admins edit it (users hide it)
   """
   isDefault: Boolean!
 
@@ -1161,6 +1188,11 @@ type Category {
   originalName: String!
   parent: Category
   parentId: String
+
+  """
+  An admin retired it from the catalog: no longer offered, kept by what already uses it. Only the category queries answer it
+  """
+  retired: Boolean
   sortOrder: Float
   userId: String
 
@@ -1307,6 +1339,20 @@ input CreateBudgetInput {
   currency: String!
   month: Int!
   year: Int!
+}
+
+input CreateCatalogCategoryInput {
+  icon: String
+
+  """
+  Main categories only (a subcategory takes its parent's); defaults to expense. It doesn't change later
+  """
+  kind: CategoryKind
+  nameEn: String!
+  nameEs: String!
+
+  """The main category it goes under; null: a main category"""
+  parentId: String
 }
 
 input CreateCategoryInput {
@@ -2976,6 +3022,9 @@ type Mutation {
   createBankConnectSession: BankConnectSession!
   createBudget(input: CreateBudgetInput!): Budget!
   createBudgetFromTemplate(input: BudgetFromTemplateInput!): Budget!
+
+  """Admin only"""
+  createCatalogCategory(input: CreateCatalogCategoryInput!): [CatalogCategory!]!
   createCategory(input: CreateCategoryInput!): Category!
 
   """Adds a contact; returns the existing one with that name"""
@@ -3156,6 +3205,9 @@ type Mutation {
   """
   mergeTransactions(input: MergeTransactionsInput!): Transaction!
 
+  """Admin only. Swaps it with the sibling before or after"""
+  moveCatalogCategory(direction: CatalogMove!, id: ID!): [CatalogCategory!]!
+
   """
   "Recalcular con el saldo del banco": compares the account's recorded movements with the bank's last balance now (as the next sync would), updating or removing its "Diferencia con el banco". False for an account not linked to a bank
   """
@@ -3234,8 +3286,18 @@ type Mutation {
   resolveDuplicateSuggestion(input: ResolveDuplicateSuggestionInput!): Boolean!
   resolveTransferSuggestion(id: ID!, input: ResolveTransferSuggestionInput!): Boolean!
 
+  """
+  Admin only. Offers it again, with its subcategories and its main category
+  """
+  restoreCatalogCategory(id: ID!): [CatalogCategory!]!
+
   """"Reactivar": a cancelled movement counts again"""
   restoreTransaction(id: ID!): Transaction!
+
+  """
+  Admin only. Stops offering it (and its subcategories) to everyone; what already uses it keeps it
+  """
+  retireCatalogCategory(id: ID!): [CatalogCategory!]!
 
   """Revokes one of the user’s API keys: it stops working at once"""
   revokeApiKey(id: ID!): Boolean!
@@ -3433,6 +3495,9 @@ type Mutation {
   Changes the day and amount of one installment of a card purchase (optionally moving the next ones to that day of the following months)
   """
   updateCardInstallment(input: UpdateCardInstallmentInput!): Debt!
+
+  """Admin only"""
+  updateCatalogCategory(id: ID!, input: UpdateCatalogCategoryInput!): [CatalogCategory!]!
   updateCategory(
     """The version the client saw; refused with STALE_VERSION when it changed"""
     expectedVersion: Int
@@ -3809,6 +3874,9 @@ type Query {
   cardMonthSummary(accountId: String!, month: Int!, year: Int!): CardMonthSummary!
   cashFlowBaseline: CashFlowBaseline!
   cashFlowProjection(monthsAhead: Int! = 6): [CashFlowProjection!]!
+
+  """Admin only. The global catalog in order, retired ones too"""
+  catalogCategories: [CatalogCategory!]!
 
   """
   The catalog and the user's own categories; with includeHidden, also the ones they hid
@@ -5695,6 +5763,17 @@ input UpdateCardInstallmentInput {
 
   """The next installments go to the same day of the following months"""
   shiftFollowing: Boolean
+}
+
+input UpdateCatalogCategoryInput {
+  icon: String
+  nameEn: String!
+  nameEs: String!
+
+  """
+  The main category it goes under, of the same kind; null: a main category
+  """
+  parentId: String
 }
 
 input UpdateCategoryInput {

@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   ToggleRight,
+  Tags,
   Target,
   UserCheck,
   Users,
@@ -64,6 +65,7 @@ const ITEM_ICONS: Record<NavItemKey, LucideIcon> = {
   adminBanks: RefreshCw,
   adminSupport: LifeBuoy,
   adminFeatures: ToggleRight,
+  adminCategories: Tags,
 };
 
 /** Groups' own icons (their submenu button). */

@@ -95,6 +95,8 @@ export interface CategoryNode {
   isDefault: boolean;
   editable: boolean;
   hidden: boolean;
+  /** An admin retired it from the catalog. */
+  retired: boolean;
   createdAt: string;
   parent: CategoryNode | null;
   children: CategoryNode[];
@@ -125,7 +127,8 @@ export async function categoryIndex(ctx: LocalContext): Promise<Map<string, Cate
       excludeFromTotals: bool(row.excludeFromTotals),
       isDefault: bool(row.isDefault),
       editable: row.userId === ctx.userId && !row.isDefault,
-      hidden: hidden.has(row.id),
+      hidden: hidden.has(row.id) || Boolean(row.retiredAt),
+      retired: Boolean(row.retiredAt),
       createdAt: String(row.createdAt),
       parent: null,
       children: [],

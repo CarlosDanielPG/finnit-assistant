@@ -82,7 +82,8 @@
       "adminAi": "Inteligencia artificial",
       "adminBanks": "Bancos",
       "adminSupport": "Soporte",
-      "payments": "Pagos"
+      "payments": "Pagos",
+      "adminCategories": "Categorías"
     },
     "short": {
       "dashboard": "Inicio",
@@ -133,7 +134,8 @@
     "adminSupport": "Solicitudes de soporte",
     "adminFeatures": "Funciones",
     "advisor": "Asesor",
-    "payments": "Pagos"
+    "payments": "Pagos",
+    "adminCategories": "Categorías"
   },
   "newEntry": {
     "title": "Nuevo movimiento",
@@ -3583,7 +3585,11 @@
       "forbidden": "No tienes permiso para hacer esto.",
       "conflict": "Ya existe.",
       "invalid": "Revisa los datos e intenta de nuevo.",
-      "generic": "Ocurrió un error. Intenta de nuevo."
+      "generic": "Ocurrió un error. Intenta de nuevo.",
+      "categoryExists": "Ya hay una categoría del catálogo con ese nombre (puede estar retirada).",
+      "categoryRequired": "Finnit necesita esta categoría: no se puede retirar.",
+      "categoryHasChildren": "Tiene subcategorías (del catálogo o de algún usuario), así que no puede ser subcategoría.",
+      "categoryParentRetired": "Esa categoría principal está retirada."
     },
     "waitlist": {
       "summary": "{count, plural, =0 {Nadie se ha unido todavía.} one {# persona en la lista de espera.} other {# personas en la lista de espera.}}",
@@ -3642,6 +3648,44 @@
       "offNotice": "Los usuarios ven un aviso en Bancos conectados mientras esté apagada.",
       "lastChange": "Último cambio: {date} por {name}",
       "lastChangeNoName": "Último cambio: {date}"
+    },
+    "catalog": {
+      "description": "El catálogo que comparten todos los usuarios de este entorno. Cada cambio les llega a todos: en la web al momento y en la app al sincronizar. Las categorías propias de cada usuario no aparecen aquí.",
+      "create": "Nueva categoría",
+      "showRetired": "Mostrar retiradas",
+      "retired": "Retirada",
+      "required": "Necesaria",
+      "requiredHint": "Finnit guarda aquí movimientos por su cuenta: puedes editarla, pero no retirarla.",
+      "movements": "{count, plural, =0 {Sin movimientos} one {# movimiento} other {# movimientos}}",
+      "empty": "No hay categorías.",
+      "actions": {
+        "menu": "Acciones de {name}",
+        "edit": "Editar",
+        "up": "Subir",
+        "down": "Bajar",
+        "retire": "Retirar",
+        "restore": "Restaurar"
+      },
+      "retireDialog": {
+        "title": "¿Retirar «{name}»?",
+        "description": "Nadie podrá elegirla y dejará de sugerirse. Lo que ya la usa ({count, plural, =0 {ningún movimiento} one {# movimiento} other {# movimientos}}) la conserva, también los presupuestos, las reglas y los pagos recurrentes. Puedes restaurarla después.",
+        "withChildren": "Nadie podrá elegirla, ni a sus subcategorías, y dejarán de sugerirse. Lo que ya las usa ({count, plural, =0 {ningún movimiento} one {# movimiento} other {# movimientos}}) las conserva, también los presupuestos, las reglas y los pagos recurrentes. Puedes restaurarlas después."
+      },
+      "form": {
+        "createTitle": "Nueva categoría del catálogo",
+        "editTitle": "Editar categoría del catálogo",
+        "description": "La verán todos los usuarios, cada uno en su idioma.",
+        "nameEs": "Nombre en español",
+        "nameEn": "Nombre en inglés",
+        "kindFixed": "El tipo no cambia después de crearla."
+      },
+      "toasts": {
+        "created": "Categoría creada para todos",
+        "saved": "Categoría guardada",
+        "retired": "Categoría retirada",
+        "restored": "Categoría restaurada",
+        "failed": "No se pudo cambiar la categoría"
+      }
     }
   },
   "ui": {

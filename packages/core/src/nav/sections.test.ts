@@ -29,6 +29,7 @@ describe('visibleSections with feature flags', () => {
       [
         '/admin/settings/ai',
         '/admin/settings/banks',
+        '/admin/settings/categories',
         '/admin/settings/features',
       ],
     );

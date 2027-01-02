@@ -528,6 +528,11 @@ model Category {
   // A user's own category whose movements no sum or chart counts (they
   // stay in the history and move balances); subcategories follow their parent.
   excludeFromTotals Boolean      @default(false)
+  // Catalog only. Retired by an admin: no picker or suggestion offers it, what
+  // already uses it keeps it. Edited by an admin: the start-up sync with
+  // default-categories.ts leaves the row alone.
+  retiredAt         DateTime?
+  catalogEditedAt   DateTime?
   createdAt         DateTime     @default(now())
 
   user              User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)

@@ -24,6 +24,10 @@ const MESSAGES: [RegExp, AdminErrorKey][] = [
   [/default model must be active/i, 'admin.errors.defaultMustBeActive'],
   [/active model that supports PDF/i, 'admin.errors.pdfModelRequired'],
   [/model id and label are required/i, 'admin.errors.modelFieldsRequired'],
+  [/category with this name already exists/i, 'admin.errors.categoryExists'],
+  [/the app needs this category/i, 'admin.errors.categoryRequired'],
+  [/with subcategories cannot become/i, 'admin.errors.categoryHasChildren'],
+  [/main category is retired/i, 'admin.errors.categoryParentRetired'],
   [/not found/i, 'admin.errors.notFound'],
 ];
 
