@@ -23,6 +23,7 @@ const period = (over: Partial<ApiCardPeriod>): ApiCardPeriod => ({
   remaining: 7000,
   status: 'due',
   fromStatement: false,
+  ownDates: false,
   connected: false,
   interestEstimate: null,
   interestRecorded: false,

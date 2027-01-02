@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { creditOwed, nextMonthlyDay, summarizeBalances } from './accounts';
+import { creditOwed, summarizeBalances } from './accounts';
 import { spendingByCategory } from './breakdown';
 import {
   categoryIconKey,
@@ -408,14 +408,6 @@ describe('accounts', () => {
     });
     assert.equal(usd?.currency, 'USD');
     assert.equal(creditOwed({ balanceCurrent: 300 }), 0);
-  });
-
-  it('finds the next cut-off day, clamped to short months', () => {
-    assert.equal(nextMonthlyDay('2026-10-14', 20), '2026-10-20');
-    assert.equal(nextMonthlyDay('2026-10-14', 14), '2026-10-14');
-    assert.equal(nextMonthlyDay('2026-10-14', 5), '2026-11-05');
-    assert.equal(nextMonthlyDay('2027-01-31', 31), '2027-01-31');
-    assert.equal(nextMonthlyDay('2027-02-01', 31), '2027-02-28');
   });
 });
 

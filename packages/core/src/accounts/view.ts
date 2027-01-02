@@ -1,3 +1,9 @@
+import {
+  nextDueOn,
+  statementOn,
+  type CardTerms,
+} from '@finnit/rules/credit-card-cycle';
+
 import { maskLabelsDeep } from '../finance/mask-deep';
 import type { ApiCreditUsage } from './credit-usage';
 import { accountSync, type AccountSync, type SyncConnection } from './sync';
@@ -8,7 +14,6 @@ import {
   accountDesign,
   accountLabel,
   creditOwed,
-  nextMonthlyDay,
 } from '../finance/accounts';
 import {
   dayKeyOf,
@@ -102,6 +107,8 @@ export interface AccountSummary {
   } | null;
   statementDay: number | null;
   paymentDueDay: number | null;
+  /** Its days with the periods whose dates changed: its real dates. */
+  cardTerms: CardTerms | null;
   interestRateAnnual: number | null;
   /** Starting point of the edit dialog. */
   edit: AccountEditValues;
@@ -260,6 +267,7 @@ export function buildAccounts(
       credit,
       statementDay: terms?.statementDay ?? null,
       paymentDueDay: terms?.paymentDueDay ?? null,
+      cardTerms: terms,
       interestRateAnnual: terms?.interestRateAnnual ?? null,
       edit: {
         type: account.type,
@@ -469,8 +477,8 @@ export function buildAccountDetail(
   const limit = card.credit?.limit ?? null;
   const paymentDay = statement?.paymentDueDate
     ? dayKeyOf(statement.paymentDueDate)
-    : card.paymentDueDay
-      ? nextMonthlyDay(today, card.paymentDueDay)
+    : card.cardTerms
+      ? nextDueOn(today, card.cardTerms)
       : null;
 
   return {
@@ -479,8 +487,8 @@ export function buildAccountDetail(
     historyHref: `/history?account=${encodeURIComponent(card.id)}`,
     limit: limit !== null ? money(limit) : null,
     usedPercent: creditUsedPercent(card),
-    statementDate: card.statementDay
-      ? dateFact(nextMonthlyDay(today, card.statementDay), today, locale)
+    statementDate: card.cardTerms
+      ? dateFact(statementOn(today, card.cardTerms), today, locale)
       : null,
     paymentDate: paymentDay ? dateFact(paymentDay, today, locale) : null,
     projection: {

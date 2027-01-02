@@ -3,6 +3,7 @@
  * the API answers them (its mappers, filters and keyset pages), from the
  * rows the device keeps.
  */
+import { cardTermsFrom } from '../card-terms';
 import type { LocalContext, RootResolver } from '../local-graphql';
 import type { RowData } from '../types';
 
@@ -162,9 +163,14 @@ export function withDescendants(index: Map<string, CategoryNode>, id: string): s
 export async function accountNodes(ctx: LocalContext): Promise<Map<string, Record<string, unknown>>> {
   const rows = (await ctx.store.list('Account', { where: { userId: ctx.userId } })) as Row[];
   const terms = new Map(((await ctx.store.list('CreditCardTerms')) as Row[]).map((t) => [String(t.accountId), t]));
+  // The dates of their periods the user changed ("Cambiar fechas").
+  const periods = (await ctx.store.list('CardPeriodDates')) as Row[];
+  const past = (await ctx.store.list('CardPastTerms')) as Row[];
+  const ofCard = (list: Row[], id: string) => list.filter((r) => r.accountId === id);
   const out = new Map<string, Record<string, unknown>>();
   for (const row of rows) {
     const t = terms.get(row.id);
+    const dates = t && cardTermsFrom(t, ofCard(periods, row.id), ofCard(past, row.id));
     out.set(row.id, {
       id: row.id,
       userId: row.userId,
@@ -186,6 +192,8 @@ export async function accountNodes(ctx: LocalContext): Promise<Map<string, Recor
             interestRateAnnual: t.interestRateAnnual === null ? null : num(t.interestRateAnnual),
             gracePeriodDays: t.gracePeriodDays ?? null,
             minPaymentRule: t.minPaymentRule ?? null,
+            periods: dates?.periods,
+            past: dates?.past,
             updatedAt: t.updatedAt,
           }
         : null,

@@ -13,6 +13,8 @@ export const SYNCED_TABLES = [
   'User',
   'Account',
   'CreditCardTerms',
+  'CardPeriodDates',
+  'CardPastTerms',
   'Category',
   'CategoryHidden',
   'CategoryTranslation',
@@ -68,6 +70,16 @@ const OWNER: Partial<
 > = {
   CreditCardTerms: {
     key: 'accountId',
+    owner: 'p."userId"',
+    joins: 'JOIN "Account" p ON p."id" = r."accountId"',
+  },
+  CardPeriodDates: {
+    key: 'id',
+    owner: 'p."userId"',
+    joins: 'JOIN "Account" p ON p."id" = r."accountId"',
+  },
+  CardPastTerms: {
+    key: 'id',
     owner: 'p."userId"',
     joins: 'JOIN "Account" p ON p."id" = r."accountId"',
   },

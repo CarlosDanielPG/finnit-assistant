@@ -245,7 +245,7 @@ describe('AccountsService', () => {
         where: { userId: mockUserId },
         orderBy,
         take: 21,
-        include: { creditCardTerms: true },
+        include: { creditCardTerms: expect.anything() },
       });
       expect(result.totalCount).toBe(2);
       expect(result.edges.map((e) => e.node.id)).toEqual([
@@ -304,7 +304,7 @@ describe('AccountsService', () => {
         take: 3,
         cursor: { id: 'account-1' },
         skip: 1,
-        include: { creditCardTerms: true },
+        include: { creditCardTerms: expect.anything() },
       });
       expect(result.edges.map((e) => e.node.id)).toEqual(['b', 'a']);
       expect(result.pageInfo).toEqual(
@@ -338,7 +338,7 @@ describe('AccountsService', () => {
         take: -3,
         cursor: { id: 'account-9' },
         skip: 1,
-        include: { creditCardTerms: true },
+        include: { creditCardTerms: expect.anything() },
       });
       expect(result.edges.map((e) => e.node.id)).toEqual(['y', 'z']);
       expect(result.pageInfo.hasPreviousPage).toBe(true);
@@ -357,7 +357,7 @@ describe('AccountsService', () => {
       // Assert
       expect(prismaService.account.findFirst).toHaveBeenCalledWith({
         where: { id: mockAccount.id, userId: mockUserId },
-        include: { creditCardTerms: true },
+        include: { creditCardTerms: expect.anything() },
       });
       expect(result).toEqual({
         id: mockAccount.id,
@@ -1030,7 +1030,7 @@ describe('AccountsService', () => {
     it('should correctly convert Decimal balance to number', () => {
       // Arrange
       const accountWithDecimal = {
-  ...syncFields,
+        ...syncFields,
         ...mockAccount,
         balanceCurrent: { toString: () => '1234.56' } as any,
       };

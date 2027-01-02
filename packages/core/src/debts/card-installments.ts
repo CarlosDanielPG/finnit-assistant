@@ -1,3 +1,10 @@
+import * as rules from '@finnit/rules/credit-card-cycle';
+import type {
+  CardTerms,
+  PastTerms,
+  PeriodDates,
+} from '@finnit/rules/credit-card-cycle';
+
 import {
   addDays,
   isDayKey,
@@ -26,7 +33,16 @@ export interface CardCutTerms {
   statementDay: number;
   /** Day of the month the cut-off's statement is due (when known). */
   paymentDueDay?: number;
+  /** Periods whose dates the user changed, and the card's earlier days. */
+  periods?: readonly PeriodDates[];
+  past?: readonly PastTerms[];
 }
+
+/** As the shared rules take them (without a payment day, its dates don't matter). */
+const ruleTerms = (terms: CardCutTerms): CardTerms => ({
+  ...terms,
+  paymentDueDay: terms.paymentDueDay ?? terms.statementDay,
+});
 
 /** Common terms of card purchases, in months. */
 export const INSTALLMENT_MONTHS = [3, 6, 9, 12, 18, 24] as const;
@@ -44,15 +60,12 @@ function dayOfMonth(year: number, month: number, day: number): DayKey {
 
 /** The cut-off of the cycle that contains `day`. */
 export function statementOn(day: DayKey, terms: CardCutTerms): DayKey {
-  const { year, month } = parseDayKey(day);
-  const cut = dayOfMonth(year, month, terms.statementDay);
-  return day <= cut ? cut : dayOfMonth(year, month + 1, terms.statementDay);
+  return rules.statementOn(day, ruleTerms(terms));
 }
 
 /** The cut-off before `cut`. */
 function previousStatement(cut: DayKey, terms: CardCutTerms): DayKey {
-  const { year, month } = parseDayKey(cut);
-  return dayOfMonth(year, month - 1, terms.statementDay);
+  return rules.previousStatement(cut, ruleTerms(terms));
 }
 
 /** The day the cut-off's statement is due, when the card says it. */
@@ -61,9 +74,7 @@ export function dueDateAfter(
   terms: CardCutTerms,
 ): DayKey | null {
   if (!terms.paymentDueDay) return null;
-  const { year, month } = parseDayKey(cut);
-  const same = dayOfMonth(year, month, terms.paymentDueDay);
-  return same > cut ? same : dayOfMonth(year, month + 1, terms.paymentDueDay);
+  return rules.dueDateAfter(cut, ruleTerms(terms));
 }
 
 /**
@@ -100,18 +111,11 @@ export function installmentDays(
   count: number,
   terms: CardCutTerms | null,
 ): DayKey[] {
-  const days: DayKey[] = [];
+  if (terms) return cutoffsFrom(purchase, count, terms);
   const { year, month, day: date } = parseDayKey(purchase);
-  for (let i = 0; i < count; i++) {
-    if (terms) {
-      const first = statementOn(purchase, terms);
-      const start = parseDayKey(first);
-      days.push(dayOfMonth(start.year, start.month + i, terms.statementDay));
-    } else {
-      days.push(dayOfMonth(year, month + 1 + i, date));
-    }
-  }
-  return days;
+  return Array.from({ length: Math.max(0, count) }, (_, i) =>
+    dayOfMonth(year, month + 1 + i, date),
+  );
 }
 
 /**
@@ -139,10 +143,8 @@ export function purchaseDayFor({
   }
   if (count === 0) return today;
   const running = statementOn(today, terms);
-  const lastCut =
-    running === today ? today : previousStatement(running, terms);
-  const { year, month } = parseDayKey(lastCut);
-  const firstCut = dayOfMonth(year, month - (count - 1), terms.statementDay);
+  let firstCut = running === today ? today : previousStatement(running, terms);
+  for (let i = 1; i < count; i++) firstCut = previousStatement(firstCut, terms);
   return addDays(previousStatement(firstCut, terms), 1);
 }
 
@@ -165,6 +167,8 @@ export function cardTermsOf(
     ? {
         statementDay: card.creditCardTerms.statementDay,
         paymentDueDay: card.creditCardTerms.paymentDueDay,
+        periods: card.creditCardTerms.periods,
+        past: card.creditCardTerms.past,
       }
     : null;
 }

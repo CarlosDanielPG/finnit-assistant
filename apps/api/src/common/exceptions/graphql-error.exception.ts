@@ -1,3 +1,4 @@
+import type { PeriodDatesError } from '@finnit/rules/card-period-dates';
 import { GraphQLError } from 'graphql';
 
 export enum ErrorCode {
@@ -218,6 +219,19 @@ export class CardPlanBalanceError extends ValidationError {
     super(message);
     (this.extensions as Record<string, unknown>).reason =
       'cardPlanBalanceNotAllowed';
+  }
+}
+
+/**
+ * A card period's new dates can't be used (`setCardPeriodDates`): code
+ * VALIDATION_ERROR + `extensions.reason` `cardPeriodDates.<why>`
+ * (`PeriodDatesError` in `@finnit/rules/card-period-dates`).
+ */
+export class CardPeriodDatesError extends ValidationError {
+  constructor(readonly why: PeriodDatesError) {
+    super(`These dates can't be used for the period: ${why}`);
+    (this.extensions as Record<string, unknown>).reason =
+      `cardPeriodDates.${why}`;
   }
 }
 

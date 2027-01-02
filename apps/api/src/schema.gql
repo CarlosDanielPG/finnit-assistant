@@ -1043,6 +1043,34 @@ type CardMonthSummary {
   year: Int!
 }
 
+"""The days a card had for its periods before `untilMonth`"""
+type CardPastTerms {
+  paymentDueDay: Int!
+  statementDay: Int!
+
+  """YYYY-MM, exclusive"""
+  untilMonth: String!
+}
+
+"""A card's period whose dates the user changed"""
+type CardPeriodDates {
+  """
+  The period's place in the card's sequence (YYYY-MM): the month its cut-off normally falls in
+  """
+  month: String!
+
+  """Its last day to pay (YYYY-MM-DD)"""
+  paymentDueDate: String!
+
+  """Its cut-off (YYYY-MM-DD)"""
+  statementDate: String!
+}
+
+enum CardPeriodScope {
+  following
+  period
+}
+
 """
 Card installments without a purchase charge on a manual card: included = the card's balance already has what is left of the purchase; add = record an adjustment that adds it. Either way the card bills the installments at its cut-offs from then on
 """
@@ -1623,6 +1651,9 @@ type CreditCardPeriod {
   """
   noInterestPayment: Float!
 
+  """The user set its dates (`setCardPeriodDates`)"""
+  ownDates: Boolean!
+
   """Payments and credits between the cut-off and the due date"""
   paid: Float!
 
@@ -1667,7 +1698,13 @@ type CreditCardTerms {
   gracePeriodDays: Float
   interestRateAnnual: Float
   minPaymentRule: String
+
+  """Its earlier days, oldest first; the current ones are above"""
+  past: [CardPastTerms!]!
   paymentDueDay: Float!
+
+  """Periods with dates of their own, oldest first"""
+  periods: [CardPeriodDates!]!
   statementDay: Float!
   updatedAt: DateTime!
 }
@@ -3185,6 +3222,9 @@ type Mutation {
   Moves an open scheduled payment of a loan to another day (it keeps its schedule date)
   """
   rescheduleLoanPayment(dueDate: DateTime!, occurrenceId: ID!): Debt!
+
+  """Takes a period's own dates away: it follows the card's days again"""
+  resetCardPeriodDates(input: ResetCardPeriodDatesInput!): CreditCardPeriod!
   resetPassword(input: ResetPasswordInput!): Boolean!
 
   """Sets a new privacy PIN with the emailed link"""
@@ -3229,6 +3269,11 @@ type Mutation {
   "Pausar sincronización": paused, the connection is not synced (scheduled or manual) until resumed; its movements stay
   """
   setBankConnectionPaused(id: ID!, paused: Boolean!): BankConnection!
+
+  """
+  Changes a period's cut-off and payment date: only that one, or that one and the following (earlier ones keep theirs). The card's installments follow their cut-offs. Refused (`extensions.reason` `cardPeriodDates.…`) when periods would overlap or it would be due before its cut-off
+  """
+  setCardPeriodDates(input: SetCardPeriodDatesInput!): CreditCardPeriod!
 
   """
   Puts a card purchase in installments without its charge (on a card no bank updates) in the card's balance: included = the balance already has what is left; add = an adjustment adds it. The card bills its installments from then on
@@ -4575,6 +4620,13 @@ input RequestPasswordResetInput {
   email: String!
 }
 
+input ResetCardPeriodDatesInput {
+  accountId: ID!
+
+  """The period's cut-off now (YYYY-MM-DD)"""
+  period: String!
+}
+
 input ResetPasswordInput {
   newPassword: String!
   token: String!
@@ -4773,6 +4825,20 @@ input SetAccountBalanceInput {
   Default: "Balance update"
   """
   description: String
+}
+
+input SetCardPeriodDatesInput {
+  accountId: ID!
+
+  """Its new last day to pay (YYYY-MM-DD)"""
+  paymentDueDate: String!
+
+  """The period's cut-off now (YYYY-MM-DD)"""
+  period: String!
+  scope: CardPeriodScope!
+
+  """Its new cut-off (YYYY-MM-DD)"""
+  statementDate: String!
 }
 
 """

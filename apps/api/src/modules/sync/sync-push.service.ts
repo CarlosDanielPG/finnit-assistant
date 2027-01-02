@@ -12,6 +12,7 @@ import { MerchantRulesService } from '../categorization/merchant-rules.service';
 import { ContactsService } from '../contacts/contacts.service';
 import { CardInstallmentsService } from '../debts/card-installments.service';
 import { ChargeScheduleService } from '../debts/charge-schedule.service';
+import { CardPeriodDatesService } from '../credit-cards/card-period-dates.service';
 import { DebtsService } from '../debts/debts.service';
 import { LenderPaymentsService } from '../debts/lender-payments.service';
 import { InstallmentsReversalService } from '../debts/installments-reversal.service';
@@ -78,6 +79,7 @@ export class SyncPushService {
     recurringMatches: RecurringMatchesService,
     lenderPayments: LenderPaymentsService,
     reversals: InstallmentsReversalService,
+    cardPeriodDates: CardPeriodDatesService,
   ) {
     this.handlers = buildHandlers({
       prisma,
@@ -99,6 +101,7 @@ export class SyncPushService {
       suggestions,
       recurringMatches,
       lenderPayments,
+      cardPeriodDates,
       reversals,
     });
   }

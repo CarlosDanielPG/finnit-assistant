@@ -18,6 +18,7 @@ import type { CategoriesService } from '../../categories/categories.service';
 import type { MerchantAliasesService } from '../../categorization/merchant-aliases.service';
 import type { MerchantRulesService } from '../../categorization/merchant-rules.service';
 import type { ContactsService } from '../../contacts/contacts.service';
+import type { CardPeriodDatesService } from '../../credit-cards/card-period-dates.service';
 import type { CardInstallmentsService } from '../../debts/card-installments.service';
 import type { ChargeScheduleService } from '../../debts/charge-schedule.service';
 import type { DebtsService } from '../../debts/debts.service';
@@ -65,6 +66,7 @@ export interface HandlerDeps {
   debts: DebtsService;
   loans: LoansService;
   cardInstallments: CardInstallmentsService;
+  cardPeriodDates: CardPeriodDatesService;
   chargeSchedule: ChargeScheduleService;
   budgets: BudgetsService;
   goals: GoalsService;

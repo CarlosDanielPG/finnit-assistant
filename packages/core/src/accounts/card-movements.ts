@@ -214,6 +214,8 @@ export function periodWindow(
         ? dueDateAfter(addDays(periodStart, -1), {
             statementDay: terms.statementDay,
             paymentDueDay: terms.paymentDueDay,
+            periods: terms.periods,
+            past: terms.past,
           })
         : null,
   };

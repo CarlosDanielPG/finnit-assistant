@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useTranslations } from 'use-intl';
-import { Percent, Wallet } from 'lucide-react-native';
+import { CalendarCog, Percent, Wallet } from 'lucide-react-native';
 
 import type {
   CardPeriodTone,
@@ -36,11 +36,14 @@ export function CardPeriodSummary({
   period,
   compact = false,
   payLabel,
+  onChangeDates,
 }: {
   period: CardPeriodView;
   compact?: boolean;
   /** The pay button's text (compact; default "Pagar tarjeta"). */
   payLabel?: string;
+  /** "Cambiar fechas" (the cycle's page). */
+  onChangeDates?: () => void;
 }) {
   const t = useTranslations('cards.period');
   const router = useRouter();
@@ -65,6 +68,7 @@ export function CardPeriodSummary({
       <TwView className="flex-row flex-wrap items-center justify-between gap-2">
         <Text className="text-xs text-on-surface-variant">
           {t('cycle', { range: period.range })}
+          {period.ownDates ? ` · ${t('dates.own')}` : ''}
         </Text>
         <Badge label={period.statusLabel} variant={BADGE[period.tone]} />
       </TwView>
@@ -168,6 +172,15 @@ export function CardPeriodSummary({
                 },
               })
             }
+          />
+        ) : null}
+        {onChangeDates ? (
+          <Button
+            size="sm"
+            variant="outline"
+            icon={CalendarCog}
+            label={t('dates.change')}
+            onPress={onChangeDates}
           />
         ) : null}
         {!compact ? (

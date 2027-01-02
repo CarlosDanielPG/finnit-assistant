@@ -1,15 +1,14 @@
+import { nextDueOn, statementOn } from '@finnit/rules/credit-card-cycle';
+
 import type { RecurringCalendarEvent } from '../ui/recurring-calendar';
 
 import {
   accountLabel,
-  dayInMonth,
   summarizeBalances,
 } from '../finance/accounts';
 import { ICON_COLORS } from '../finance/categories';
 import {
   dayKeyOf,
-  monthOf,
-  parseDayKey,
   relativeDayLabel,
   shortDate,
   type DayKey,
@@ -396,13 +395,11 @@ export function cardDatesIn(
 ): CardDateItem[] {
   const items: CardDateItem[] = [];
   for (const day of daysOf(range)) {
-    const { day: dayOfMonth } = parseDayKey(day);
-    const month = monthOf(day);
     for (const account of accounts) {
       const terms = account.type === 'credit' ? account.creditCardTerms : null;
       if (!terms || account.archived) continue;
       const name = accountLabel(account);
-      if (dayInMonth(month, terms.statementDay) === dayOfMonth) {
+      if (statementOn(day, terms) === day) {
         items.push({
           id: `${account.id}:statement:${day}`,
           day,
@@ -410,7 +407,7 @@ export function cardDatesIn(
           kind: 'statement',
         });
       }
-      if (dayInMonth(month, terms.paymentDueDay) === dayOfMonth) {
+      if (nextDueOn(day, terms) === day) {
         items.push({
           id: `${account.id}:payment:${day}`,
           day,

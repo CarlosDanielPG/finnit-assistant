@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ArrowRight, Percent, Wallet } from 'lucide-react';
+import { ArrowRight, CalendarCog, Percent, Wallet } from 'lucide-react';
 
 import { Badge } from '@finnit/ui/components/ui/badge';
 import { Button } from '@finnit/ui/components/ui/button';
@@ -36,12 +36,15 @@ export function CardPeriodSummary({
   period,
   compact = false,
   payLabel,
+  onChangeDates,
 }: {
   period: CardPeriodView;
   /** The history's balance card and the cycle's page: status, headline, progress and actions. */
   compact?: boolean;
   /** The pay button's text (compact; default "Pagar tarjeta"). */
   payLabel?: string;
+  /** "Cambiar fechas" (the cycle's page). */
+  onChangeDates?: () => void;
 }) {
   const t = useTranslations('cards.period');
   const openNewEntry = useNewEntry();
@@ -67,6 +70,7 @@ export function CardPeriodSummary({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-medium text-on-surface-variant">
           {t('cycle', { range: period.range })}
+          {period.ownDates ? ` · ${t('dates.own')}` : null}
         </p>
         <Badge variant={BADGE[period.tone]}>{period.statusLabel}</Badge>
       </div>
@@ -130,7 +134,7 @@ export function CardPeriodSummary({
         </p>
       ) : null}
 
-      {pay || interest || !compact ? (
+      {pay || interest || onChangeDates || !compact ? (
         <div className="flex flex-wrap gap-2">
           {pay ? (
             <Button
@@ -164,6 +168,12 @@ export function CardPeriodSummary({
             >
               <Percent aria-hidden />
               {t('recordInterest')}
+            </Button>
+          ) : null}
+          {onChangeDates ? (
+            <Button size="sm" variant="outline" onClick={onChangeDates}>
+              <CalendarCog aria-hidden />
+              {t('dates.change')}
             </Button>
           ) : null}
           {!compact ? (

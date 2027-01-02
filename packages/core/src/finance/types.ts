@@ -1,3 +1,5 @@
+import type { PastTerms, PeriodDates } from '@finnit/rules/credit-card-cycle';
+
 /**
  * Shapes of the Finnit API data the finance screens read, and the GraphQL
  * field selections that fetch them.
@@ -31,6 +33,10 @@ export interface ApiAccount {
     statementDay: number;
     paymentDueDay: number;
     interestRateAnnual?: number | null;
+    /** Periods with dates of their own ("Cambiar fechas"). */
+    periods?: readonly PeriodDates[];
+    /** The days it had before some period on. */
+    past?: readonly PastTerms[];
   } | null;
 }
 
@@ -40,7 +46,7 @@ export interface AccountDesign {
 }
 
 export const ACCOUNT_FIELDS =
-  'id version name type currency balanceCurrent archived isDefaultCash includeInTotal metadata { bank last4 creditLimit nickname design { primaryColor secondaryColor } } creditCardTerms { statementDay paymentDueDay interestRateAnnual }';
+  'id version name type currency balanceCurrent archived isDefaultCash includeInTotal metadata { bank last4 creditLimit nickname design { primaryColor secondaryColor } } creditCardTerms { statementDay paymentDueDay interestRateAnnual periods { month statementDate paymentDueDate } past { untilMonth statementDay paymentDueDay } }';
 
 export type TransactionType = 'income' | 'expense' | 'transfer' | 'adjustment';
 

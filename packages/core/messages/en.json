@@ -695,7 +695,45 @@
       "installmentsInCycle": "This cut-off's installments",
       "installmentBalance": "Installment balance",
       "planRow": "{name} · {number} of {total}",
-      "planLeft": "{amount} left"
+      "planLeft": "{amount} left",
+      "dates": {
+        "change": "Change dates",
+        "own": "Own dates",
+        "title": "Change the period's dates",
+        "description": "For when the bank closes or charges on another day. The next period starts the day after the new cut-off.",
+        "cut": "Cut-off",
+        "due": "Payment due date",
+        "scope": "Apply to",
+        "scopes": {
+          "period": "Only this period",
+          "following": "This and the following"
+        },
+        "scopeHints": {
+          "period": "The other periods keep the card's days.",
+          "following": "These will be the card's days from this period on. Earlier periods don't change and later ones lose their own dates."
+        },
+        "save": "Save dates",
+        "saving": "Saving…",
+        "saved": "Period dates saved",
+        "failed": "The dates couldn't be changed",
+        "reset": "Back to the normal dates",
+        "resetDone": "The period is back on the card's dates",
+        "errors": {
+          "required": "Choose the cut-off and the payment due date.",
+          "dueBeforeCut": "The payment due date must be after the cut-off.",
+          "beforePrevious": "The cut-off overlaps the previous period or its payment date.",
+          "afterNext": "The cut-off overlaps the next period.",
+          "dueAfterNext": "The payment due date must be before the next cut-off.",
+          "followingMonth": "To change the following ones too, the cut-off must fall in the period's month or the next."
+        },
+        "offer": {
+          "title": "This statement has other dates",
+          "text": "Your statement closes on {cut} and is due on {due}; in Finnit this period closes on {currentCut} and is due on {currentDue}.",
+          "change": "Change dates",
+          "keep": "Keep the period's",
+          "kept": "The period keeps its dates"
+        }
+      }
     }
   },
   "accounts": {
@@ -6050,6 +6088,8 @@
       "accountDeleted": "Account deleted · {name}",
       "cardTerms": "Cut-off and due day · {name}",
       "cardTermsRemoved": "Cut-off and due day removed · {name}",
+      "cardPeriodDates": "Period dates · {name}",
+      "cardPeriodDatesReset": "Normal period dates · {name}",
       "newCategory": "New category · {name}",
       "categoryEdited": "Category · {name}",
       "categoryDeleted": "Category deleted · {name}",

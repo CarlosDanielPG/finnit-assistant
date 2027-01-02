@@ -455,13 +455,59 @@ model CreditCardTerms {
   gracePeriodDays    Int?
   updatedAt          DateTime @updatedAt
 
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  periods CardPeriodDates[]
+  past    CardPastTerms[]
 
   // Offline sync: bumped by database triggers on every change.
   version         Int       @default(1)
   syncTxid        BigInt    @default(dbgenerated("((pg_current_xact_id())::text)::bigint"))
   clientUpdatedAt DateTime?
 
+  @@index([syncTxid])
+}
+
+/// A card's period whose dates the user changed. `month` (YYYY-MM) is its
+/// place in the card's sequence; the dates may fall in another month.
+model CardPeriodDates {
+  id             String   @id // <accountId>#<month>
+  accountId      String
+  month          String   @db.VarChar(7)
+  statementDate  DateTime @db.Date
+  paymentDueDate DateTime @db.Date
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  terms CreditCardTerms @relation(fields: [accountId], references: [accountId], onDelete: Cascade)
+
+  // Offline sync: bumped by database triggers on every change.
+  version         Int       @default(1)
+  syncTxid        BigInt    @default(dbgenerated("((pg_current_xact_id())::text)::bigint"))
+  clientUpdatedAt DateTime?
+
+  @@unique([accountId, month])
+  @@index([syncTxid])
+}
+
+/// The days a card had for its periods before `untilMonth` (YYYY-MM), kept
+/// when they changed from some period on; the current ones are CreditCardTerms'.
+model CardPastTerms {
+  id             String   @id // <accountId>#<untilMonth>
+  accountId      String
+  untilMonth     String   @db.VarChar(7)
+  statementDay   Int      @db.SmallInt
+  paymentDueDay  Int      @db.SmallInt
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  terms CreditCardTerms @relation(fields: [accountId], references: [accountId], onDelete: Cascade)
+
+  // Offline sync: bumped by database triggers on every change.
+  version         Int       @default(1)
+  syncTxid        BigInt    @default(dbgenerated("((pg_current_xact_id())::text)::bigint"))
+  clientUpdatedAt DateTime?
+
+  @@unique([accountId, untilMonth])
   @@index([syncTxid])
 }
 

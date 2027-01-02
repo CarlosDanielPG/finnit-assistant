@@ -695,7 +695,45 @@
       "installmentsInCycle": "Mensualidades de este corte",
       "installmentBalance": "Saldo a meses",
       "planRow": "{name} · {number} de {total}",
-      "planLeft": "Quedan {amount}"
+      "planLeft": "Quedan {amount}",
+      "dates": {
+        "change": "Cambiar fechas",
+        "own": "Fechas propias",
+        "title": "Cambiar fechas del periodo",
+        "description": "Para cuando el banco corta o cobra otro día. El periodo siguiente empieza el día después del nuevo corte.",
+        "cut": "Corte",
+        "due": "Fecha límite de pago",
+        "scope": "Aplicar a",
+        "scopes": {
+          "period": "Solo este periodo",
+          "following": "Este y los siguientes"
+        },
+        "scopeHints": {
+          "period": "Los demás periodos siguen con los días de la tarjeta.",
+          "following": "Estos días serán los de la tarjeta desde este periodo. Los anteriores no cambian y los siguientes pierden sus fechas propias."
+        },
+        "save": "Guardar fechas",
+        "saving": "Guardando…",
+        "saved": "Fechas del periodo guardadas",
+        "failed": "No se pudieron cambiar las fechas",
+        "reset": "Volver a las fechas normales",
+        "resetDone": "El periodo volvió a las fechas de la tarjeta",
+        "errors": {
+          "required": "Elige el corte y la fecha límite de pago.",
+          "dueBeforeCut": "La fecha límite de pago debe ser después del corte.",
+          "beforePrevious": "El corte se encima con el periodo anterior o con su fecha de pago.",
+          "afterNext": "El corte se encima con el periodo siguiente.",
+          "dueAfterNext": "La fecha límite de pago debe ser antes del corte siguiente.",
+          "followingMonth": "Para cambiar también los siguientes, el corte debe caer en el mes del periodo o en el siguiente."
+        },
+        "offer": {
+          "title": "Este estado trae otras fechas",
+          "text": "Tu estado de cuenta corta el {cut} y se paga el {due}; en Finnit este periodo corta el {currentCut} y se paga el {currentDue}.",
+          "change": "Cambiar fechas",
+          "keep": "Dejar las del periodo",
+          "kept": "El periodo conserva sus fechas"
+        }
+      }
     }
   },
   "accounts": {
@@ -6050,6 +6088,8 @@
       "accountDeleted": "Cuenta eliminada · {name}",
       "cardTerms": "Corte y pago · {name}",
       "cardTermsRemoved": "Corte y pago quitados · {name}",
+      "cardPeriodDates": "Fechas del periodo · {name}",
+      "cardPeriodDatesReset": "Fechas normales del periodo · {name}",
       "newCategory": "Categoría nueva · {name}",
       "categoryEdited": "Categoría · {name}",
       "categoryDeleted": "Categoría eliminada · {name}",

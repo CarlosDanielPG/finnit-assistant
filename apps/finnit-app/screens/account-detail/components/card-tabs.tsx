@@ -60,12 +60,12 @@ export function CardTabs({
           {payment && !card.archived ? <CardPaymentStat payment={payment} /> : null}
           <AccountStats detail={detail} usage={usage} />
           {usage ? <CreditUsageCard usage={usage} /> : null}
-          {hidden ? null : <CardPeriodSpending key={`${card.id}:${card.amount}`} accountId={card.id} />}
+          {hidden ? null : <CardPeriodSpending key={`${card.id}:${card.amount}:${JSON.stringify(card.cardTerms)}`} accountId={card.id} />}
           {card.archived ? null : <InTotalSwitch key={String(card.includedInTotal)} accountId={card.id} included={card.includedInTotal} />}
         </>
       ) : tab === 'movements' ? (
         <CardPeriods
-          key={`${card.id}:${card.amount}:${card.statementDay}:${card.paymentDueDay}`}
+          key={`${card.id}:${card.amount}:${JSON.stringify(card.cardTerms)}`}
           accountId={card.id}
           terms={{
             statementDay: card.statementDay,

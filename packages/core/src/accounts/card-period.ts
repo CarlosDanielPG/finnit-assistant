@@ -37,6 +37,8 @@ export interface ApiCardPeriod {
   remaining: number;
   status: CardPeriodStatus;
   fromStatement: boolean;
+  /** The user set its dates ("Cambiar fechas"). */
+  ownDates: boolean;
   connected: boolean;
   interestEstimate: number | null;
   interestRecorded: boolean;
@@ -57,7 +59,7 @@ export interface ApiCardPeriodInstallment {
 }
 
 export const CARD_PERIOD_FIELDS =
-  'id accountId periodStart statementDate paymentDueDate balanceAtStatement pendingInstallments installmentsInCycle installmentBalance cashBalance installments { debtId name number total amount left } noInterestPayment minimumPayment paid remaining status fromStatement connected interestEstimate interestRecorded interestCategoryId interestRateAnnual currency';
+  'id accountId periodStart statementDate paymentDueDate balanceAtStatement pendingInstallments installmentsInCycle installmentBalance cashBalance installments { debtId name number total amount left } noInterestPayment minimumPayment paid remaining status fromStatement ownDates connected interestEstimate interestRecorded interestCategoryId interestRateAnnual currency';
 
 /** How many cycles the card's detail loads at a time. */
 export const CARD_PERIODS_PAGE = 6;
@@ -154,6 +156,10 @@ export interface CardPeriodView {
   dueDate: string;
   dueRelative: string;
   statementDate: string;
+  /** Its payment date, for "Cambiar fechas". */
+  dueDay: DayKey;
+  /** The user set its dates: they can go back to the card's. */
+  ownDates: boolean;
   fromStatement: boolean;
   /** Movements of the cycle in the history. */
   historyHref: string;
@@ -259,6 +265,8 @@ export function toCardPeriodView(
     dueDate,
     dueRelative: relativeDayLabel(due, today, locale),
     statementDate: shortDate(cut, locale),
+    dueDay: due,
+    ownDates: period.ownDates,
     fromStatement: period.fromStatement,
     historyHref: `/history?account=${encodeURIComponent(period.accountId)}&from=${start}&to=${cut}`,
     detailHref: cardPeriodHref(period.accountId, cut),

@@ -81,9 +81,10 @@ const isOnlineOnly = (operation: Operation) =>
 function localError(operation: Operation, error: unknown): OperationResult {
   const message = error instanceof Error ? error.message : String(error);
   const code = (error as { code?: string } | null)?.code ?? 'VALIDATION_ERROR';
+  const reason = (error as { reason?: string } | null)?.reason;
   return makeErrorResult(
     operation,
-    new CombinedError({ graphQLErrors: [{ message, extensions: { code } }] as never }),
+    new CombinedError({ graphQLErrors: [{ message, extensions: { code, ...(reason && { reason }) } }] as never }),
   );
 }
 

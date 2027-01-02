@@ -106,6 +106,7 @@ import {
   defaultFirstMonth,
   onPaymentDay,
 } from '@finnit/rules/charge-installments';
+import { CARD_TERMS_SELECT, cardTermsOf } from '../credit-cards/card-terms';
 import type { CardTerms } from '../credit-cards/credit-card-cycle';
 import { dayKey } from '../credit-cards/credit-card-cycle';
 import { localToday } from '../../common/utils/local-date.util';
@@ -2032,9 +2033,7 @@ export class LoansService {
       select: {
         id: true,
         type: true,
-        creditCardTerms: {
-          select: { statementDay: true, paymentDueDay: true },
-        },
+        creditCardTerms: { select: CARD_TERMS_SELECT },
       },
     });
     if (!card) throw new NotFoundError('Linked account not found');
@@ -2077,7 +2076,7 @@ export class LoansService {
       merchantPattern ??= purchase.merchantName ?? undefined;
     }
 
-    const terms = card.creditCardTerms ?? null;
+    const terms = cardTermsOf(card.creditCardTerms);
     const purchaseDay = dayKey(toDateOnly(new Date(input.startDate)));
     // Typed days go to the cut-offs that bill them (a payment due date
     // means the cut-off before it).

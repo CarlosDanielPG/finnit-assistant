@@ -3,8 +3,9 @@
  * credit card, what it owes), without opening each one. Grouped like the
  * stack: credit cards, then debit accounts, then savings and cash.
  */
+import { nextDueOn } from '@finnit/rules/credit-card-cycle';
+
 import { maskLabelsDeep } from '../finance/mask-deep';
-import { nextMonthlyDay } from '../finance/accounts';
 import { shortDate, type DayKey } from '../finance/dates';
 import { formatMoney } from '../finance/money';
 import type { Localizer } from '../i18n/translator';
@@ -77,12 +78,9 @@ export function buildAccountBalanceList(
             })
           : null,
       nextPayment:
-        credit && account.paymentDueDay
+        credit && account.cardTerms
           ? t('accounts.balanceList.nextPayment', {
-              date: shortDate(
-                nextMonthlyDay(today, account.paymentDueDay),
-                locale,
-              ),
+              date: shortDate(nextDueOn(today, account.cardTerms), locale),
             })
           : null,
       archived: account.archived,

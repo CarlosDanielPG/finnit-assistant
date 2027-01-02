@@ -2,7 +2,8 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
 import { ACCOUNT_DETAIL_QUERY, CARD_SUMMARY_QUERY, OVERVIEW_QUERY } from '../accounts/request';
-import { CARD_PERIODS_QUERY } from '../accounts/card-period';
+import { CARD_PERIODS_QUERY, CARD_PERIOD_QUERY } from '../accounts/card-period';
+import { RESET_CARD_PERIOD_DATES_MUTATION, SET_CARD_PERIOD_DATES_MUTATION } from '../accounts/card-period-dates';
 import { creditUsagesRequest } from '../accounts/credit-usage';
 import { HISTORY_QUERY, historyVariables } from '../history/request';
 import { RESOLVE_TRANSFER_SUGGESTION_MUTATION } from '../transfers/suggestions';
@@ -109,6 +110,47 @@ describe('offline cards, balances and transfer suggestions', () => {
     const all = await run(store, usages.query, usages.variables);
     assert.deepEqual(all.c0, summary.creditUsage);
     assert.equal(all.c1, null);
+  });
+
+  it("changes a period's dates offline, with its figures and installments, and puts them back", async () => {
+    const plan = [
+      row('Debt', { id: 'plan', userId: USER, name: 'Pantalla', loanType: 'card_installments', linkedAccountId: 'card', principal: '300', installmentsTotal: 3, installmentAmount: '100', startDate: day('2026-10-25'), dueDate: day('2027-01-20') }),
+      row('RecurringExpense', { id: 'exp', userId: USER, debtId: 'plan', accountId: 'card', kind: 'installment', name: 'Pantalla', amount: '100', nextDueDate: day('2026-12-20') }),
+      ...['2026-11-20', '2026-12-20', '2027-01-20'].map((d, i) =>
+        row('RecurringOccurrence', { id: `o${i}`, recurringExpenseId: 'exp', dueDate: day(d), expectedAmount: '100', status: i ? 'upcoming' : 'missed', transactionId: null }),
+      ),
+    ];
+    const store = await seeded([...rows, ...plan, movement('late', 'card', 'expense', 70, '2026-11-22')]);
+    assert.equal(operationCoverage(SET_CARD_PERIOD_DATES_MUTATION).local, true);
+    assert.equal(operationCoverage(RESET_CARD_PERIOD_DATES_MUTATION).local, true);
+    const dueDays = async () => (await store.list('RecurringOccurrence')).map((o) => String(o.dueDate).slice(0, 10)).sort();
+    const closed = async (statementDate: string) => (await run(store, CARD_PERIOD_QUERY, { accountId: 'card', statementDate })).creditCardPeriod;
+    const before = await closed('2026-11-20');
+
+    const input = { accountId: 'card', period: '2026-11-20', statementDate: '2026-11-23', paymentDueDate: '2026-12-12', scope: 'period' };
+    const { setCardPeriodDates: moved } = await run(store, SET_CARD_PERIOD_DATES_MUTATION, { input });
+    assert.deepEqual([moved.statementDate, moved.paymentDueDate, moved.ownDates], [day('2026-11-23'), day('2026-12-12'), true]);
+    // The purchase of the 22nd closes in it now.
+    assert.equal(moved.balanceAtStatement, before.balanceAtStatement + 70);
+    assert.deepEqual(await dueDays(), ['2026-11-23', '2026-12-20', '2027-01-20']);
+    const [op] = await store.ops();
+    assert.deepEqual([op?.entity, op?.kind, op?.entityId, op?.args], ['CreditCardTerms', 'setPeriodDates', 'card', { input }]);
+
+    const { resetCardPeriodDates: back } = await run(store, RESET_CARD_PERIOD_DATES_MUTATION, { input: { accountId: 'card', period: '2026-11-23' } });
+    assert.deepEqual([back.statementDate, back.ownDates], [day('2026-11-20'), false]);
+    assert.deepEqual(await dueDays(), ['2026-11-20', '2026-12-20', '2027-01-20']);
+    assert.equal((await store.list('CardPeriodDates')).length, 0);
+
+    // For the following ones too: the card's days change from that period on.
+    await run(store, SET_CARD_PERIOD_DATES_MUTATION, { input: { ...input, scope: 'following' } });
+    assert.deepEqual(await dueDays(), ['2026-11-23', '2026-12-23', '2027-01-23']);
+    const terms = await store.get('CreditCardTerms', 'card');
+    assert.deepEqual([terms?.statementDay, terms?.paymentDueDay], [23, 12]);
+    assert.deepEqual((await store.list('CardPastTerms')).map((p) => [p.untilMonth, p.statementDay]), [['2026-11', 20]]);
+    assert.equal((await closed('2026-10-20')).statementDate, day('2026-10-20'));
+
+    const refused = await executeLocal(SET_CARD_PERIOD_DATES_MUTATION, { input: { ...input, period: '2026-11-23', paymentDueDate: '2026-11-23' } }, context(store), LOCAL_ROOTS);
+    assert.equal((refused.errors?.[0] as { originalError?: { reason?: string } } | undefined)?.originalError?.reason, 'cardPeriodDates.dueBeforeCut');
   });
 
   it("answers an account's detail with its balance day by day", async () => {
